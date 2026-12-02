@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { UserIdentity } from "@/domain/models";
 import { useAppServices } from "./services";
 import { LocalWorkbookRepository } from "@/integrations/persistence/local-store";
-import { listCompanies } from "@/integrations/identity/directory";
+import { SupabaseWorkbookRepository } from "@/integrations/supabase/repository";
+import { ApiWorkbookRepository } from "@/integrations/api/repository";
 
 interface AuthContextValue {
   user: UserIdentity | null;
@@ -14,6 +16,16 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function setRepoCompany(repository: unknown, companyId: string): void {
+  if (
+    repository instanceof LocalWorkbookRepository ||
+    repository instanceof SupabaseWorkbookRepository ||
+    repository instanceof ApiWorkbookRepository
+  ) {
+    repository.setCompanyId(companyId === "platform" ? "acme" : companyId);
+  }
+}
+
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const { identity, repository } = useAppServices();
   const [user, setUser] = useState<UserIdentity | null>(null);
@@ -24,9 +36,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     void identity.getCurrentUser().then((next) => {
       if (cancelled) return;
       setUser(next);
-      if (next && repository instanceof LocalWorkbookRepository) {
-        repository.setCompanyId(next.companyId === "platform" ? "acme" : next.companyId);
-      }
+      if (next) setRepoCompany(repository, next.companyId);
       setReady(true);
     });
     return () => {
@@ -43,9 +53,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         if (next.role === "admin" && next.companyId === "platform" && identity.switchCompany) {
           next = await identity.switchCompany("acme");
         }
-        if (repository instanceof LocalWorkbookRepository) {
-          repository.setCompanyId(next.companyId === "platform" ? "acme" : next.companyId);
-        }
+        setRepoCompany(repository, next.companyId);
         setUser(next);
         return next;
       },
@@ -56,9 +64,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       switchCompany: async (companyId) => {
         if (!identity.switchCompany) return;
         const next = await identity.switchCompany(companyId);
-        if (repository instanceof LocalWorkbookRepository) {
-          repository.setCompanyId(next.companyId === "platform" ? "acme" : next.companyId);
-        }
+        setRepoCompany(repository, next.companyId);
         setUser(next);
       },
     }),
@@ -77,5 +83,12 @@ export function useAuth(): AuthContextValue {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useCompanies() {
-  return listCompanies().filter((c) => c.companyId !== "platform");
+  const { directory } = useAppServices();
+  const { user } = useAuth();
+  const query = useQuery({
+    queryKey: ["companies", user?.userId],
+    queryFn: () => directory.listCompanies(),
+    enabled: Boolean(user),
+  });
+  return (query.data ?? []).filter((c) => c.companyId !== "platform");
 }

@@ -1,7 +1,7 @@
-import type { Activity, Finding, ImportPreview, UserIdentity } from "@/domain/models";
+import type { Activity, Finding, FindingListResult, ImportPreview, UserIdentity } from "@/domain/models";
 
 export interface Repository {
-  listFindings(): Promise<Finding[]>;
+  listFindings(): Promise<FindingListResult>;
   getFinding(key: string): Promise<Finding | undefined>;
   previewImport(preview: ImportPreview): Promise<ImportPreview>;
   commitImport(preview: ImportPreview, actor: UserIdentity): Promise<Finding[]>;

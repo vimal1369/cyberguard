@@ -1,6 +1,7 @@
-import type { Activity, Finding, ImportPreview, UserIdentity } from "@/domain/models";
+import type { Activity, Finding, FindingListResult, ImportPreview, UserIdentity } from "@/domain/models";
 import { AccessError, ConflictError, PAGE_SIZE, MAX_PAGES } from "@/domain/models";
-import { applyPreview, importSummary } from "@/domain/reconciliation";
+import { importSummary } from "@/domain/reconciliation";
+import { nextTrackerAfterImport } from "@/domain/import-commit";
 import { timestampWithOffset } from "@/domain/normalize";
 import type { Repository } from "./repository";
 import { seedFindings, seedActivity } from "./seed";
@@ -14,6 +15,9 @@ function findingsKey(companyId: string): string {
 }
 function activityKey(companyId: string): string {
   return `cyberguard.activitylog.${companyId}`;
+}
+function ledgerKey(companyId: string): string {
+  return `cyberguard.importledger.${companyId}`;
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -61,21 +65,27 @@ export class LocalWorkbookRepository implements Repository {
     return this.companyId;
   }
 
-  async listFindings(): Promise<Finding[]> {
+  private readAllFindings(): Finding[] {
     migrateLegacyIfNeeded(this.companyId);
     const key = findingsKey(this.companyId);
     const rows = readJson<Finding[]>(key, []);
     if (rows.length === 0 && this.companyId === DEFAULT_COMPANY) {
       writeJson(key, seedFindings());
       writeJson(activityKey(this.companyId), seedActivity());
-      return paginate(seedFindings());
+      return seedFindings();
     }
-    return paginate(rows);
+    return rows;
+  }
+
+  async listFindings(): Promise<FindingListResult> {
+    const all = this.readAllFindings();
+    const findings = paginate(all);
+    return { findings, total: all.length, truncated: all.length > findings.length };
   }
 
   async getFinding(key: string): Promise<Finding | undefined> {
-    const rows = await this.listFindings();
-    return rows.find((r) => r.FindingKey === key);
+    const { findings } = await this.listFindings();
+    return findings.find((r) => r.FindingKey === key) ?? this.readAllFindings().find((r) => r.FindingKey === key);
   }
 
   async previewImport(preview: ImportPreview): Promise<ImportPreview> {
@@ -86,9 +96,12 @@ export class LocalWorkbookRepository implements Repository {
     if (this.failWrites) {
       throw new AccessError("Workbook write failed. No tracker rows were changed. Retry when the connection recovers.");
     }
-    const existing = await this.listFindings();
-    const next = applyPreview(existing, preview);
-    writeJson(findingsKey(this.companyId), next);
+    const fingerprint = preview.import.fileFingerprint;
+    const ledger = readJson<Record<string, string>>(ledgerKey(this.companyId), {});
+    const existing = this.readAllFindings();
+    if (ledger[fingerprint]) return paginate(existing);
+
+    const next = nextTrackerAfterImport(existing, preview);
     const activity: Activity = {
       Timestamp: timestampWithOffset(),
       Engineer: actor.displayName,
@@ -101,7 +114,16 @@ export class LocalWorkbookRepository implements Repository {
       Devices: String(preview.counts.parsed),
       Details: importSummary(preview),
     };
-    await this.appendActivity(activity);
+
+    writeJson(findingsKey(this.companyId), next);
+    try {
+      await this.appendActivity(activity);
+      ledger[fingerprint] = activity.Timestamp;
+      writeJson(ledgerKey(this.companyId), ledger);
+    } catch (error) {
+      writeJson(findingsKey(this.companyId), existing);
+      throw error;
+    }
     return next;
   }
 
@@ -109,7 +131,7 @@ export class LocalWorkbookRepository implements Repository {
     if (this.failWrites) {
       throw new AccessError("Workbook write failed. The item was not updated.");
     }
-    const rows = await this.listFindings();
+    const rows = this.readAllFindings();
     const index = rows.findIndex((r) => r.FindingKey === next.FindingKey);
     if (index < 0) throw new AccessError("Finding was not found in the tracker.");
     const current = rows[index]!;
@@ -139,6 +161,7 @@ export class LocalWorkbookRepository implements Repository {
 export function resetLocalWorkbook(companyId = DEFAULT_COMPANY): void {
   localStorage.removeItem(findingsKey(companyId));
   localStorage.removeItem(activityKey(companyId));
+  localStorage.removeItem(ledgerKey(companyId));
   if (companyId === DEFAULT_COMPANY) {
     localStorage.removeItem(LEGACY_FINDINGS_KEY);
     localStorage.removeItem(LEGACY_ACTIVITY_KEY);

@@ -103,6 +103,12 @@ export interface Finding {
   UpdatedOn: string;
 }
 
+export interface FindingListResult {
+  findings: Finding[];
+  total: number;
+  truncated: boolean;
+}
+
 export interface Activity {
   Timestamp: string;
   Engineer: string;

@@ -6,6 +6,7 @@ import { useAuth } from "@/app/AuthContext";
 import { can } from "@/domain/auth";
 import { formatDisplayDate } from "@/domain/normalize";
 import { buildReportWorkbook, reportFileName } from "@/features/reports/exportReport";
+import { TrackerTruncationNotice } from "@/components/TrackerTruncationNotice";
 
 export function DashboardPage() {
   const { repository } = useAppServices();
@@ -15,7 +16,8 @@ export function DashboardPage() {
   const [severity, setSeverity] = useState<"All" | "Critical" | "High" | "Medium" | "Low">("All");
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const rows = useMemo(() => findings.data ?? [], [findings.data]);
+  const rows = useMemo(() => findings.data?.findings ?? [], [findings.data]);
+  const listMeta = findings.data;
   const open = useMemo(() => rows.filter((f) => f.Status === "Open"), [rows]);
   const filtered = severity === "All" ? open : open.filter((f) => f.Severity === severity);
   const cards = useMemo(
@@ -86,6 +88,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {listMeta ? <TrackerTruncationNotice truncated={listMeta.truncated} total={listMeta.total} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold">Dashboard</h2>
         <div className="flex gap-2">
@@ -152,9 +155,10 @@ export function DashboardPage() {
       <section className="rounded-lg border border-stone-300 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-semibold">Open findings</h3>
-          <label className="text-sm">
+          <label className="text-sm" htmlFor="dash-severity">
             Severity
             <select
+              id="dash-severity"
               className="ml-2 rounded border border-stone-400 bg-white p-1"
               value={severity}
               onChange={(e) => setSeverity(e.target.value as typeof severity)}
@@ -168,13 +172,16 @@ export function DashboardPage() {
           </label>
         </div>
         <table className="mt-3 w-full text-left text-sm">
+          <caption className="sr-only">Open findings filtered by severity</caption>
           <thead>
             <tr className="border-b border-stone-300">
-              <th className="py-2">Title</th>
-              <th>Team</th>
-              <th>Severity</th>
-              <th>Due</th>
-              <th>Status</th>
+              <th scope="col" className="py-2">
+                Title
+              </th>
+              <th scope="col">Team</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Due</th>
+              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ConflictError } from "@/domain/models";
+import { ConflictError, MAX_TRACKER_ROWS } from "@/domain/models";
 import { LocalWorkbookRepository, resetLocalWorkbook } from "./local-store";
 import { seedFindings } from "./seed";
 
@@ -11,14 +11,16 @@ describe("local workbook repository", () => {
 
   it("pages at most 20,000 tracker rows", async () => {
     const repo = new LocalWorkbookRepository();
-    const rows = await repo.listFindings();
-    expect(rows.length).toBeLessThanOrEqual(20_000);
-    expect(rows.length).toBeGreaterThan(0);
+    const page = await repo.listFindings();
+    expect(page.findings.length).toBeLessThanOrEqual(MAX_TRACKER_ROWS);
+    expect(page.findings.length).toBeGreaterThan(0);
+    expect(page.truncated).toBe(false);
   });
 
   it("AT-17 conflict when UpdatedOn does not match", async () => {
     const repo = new LocalWorkbookRepository();
-    const [row] = await repo.listFindings();
+    const { findings: listed } = await repo.listFindings();
+    const [row] = listed;
     if (!row) throw new Error("missing seed");
     await expect(repo.updateFinding({ ...row, Title: "changed" }, "stale-token")).rejects.toBeInstanceOf(ConflictError);
   });

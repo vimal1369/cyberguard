@@ -11,7 +11,7 @@ React 19 + TypeScript (strict) + Vite 7 SPA under `cyberguard/`, structured as a
 | Microsoft 365 identity | Host context if present; otherwise local identity | Tenant host / Office 365 Users connector not tested |
 | Excel Online workbook | Interface + error adapter | SharePoint site membership, DLP, first-run consent |
 | UI pixel parity | Functional dashboard/import/detail/report | No screenshots of the live app were provided |
-| 264,976-row / 13s benchmark | Not run (no 12 MB sample in repo) | Need sanitized Rapid7 sample |
+| 264,976-row / 13s benchmark | Synthetic in-memory bench via `scripts/bench-import.ts` (not CI) | No 12 MB sanitized Rapid7 file in repo |
 | Excel Online pagination 500×40 | Constant enforced on local adapter | Connector behavior unverified |
 
 ## Credentials / permissions needed (not assumed)

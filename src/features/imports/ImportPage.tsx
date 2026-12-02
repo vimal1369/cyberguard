@@ -38,7 +38,7 @@ export function ImportPage() {
         tables: parsedTables,
         fileName: file.name,
         fileSize: file.size,
-        existing: existing.data ?? [],
+        existing: existing.data?.findings ?? [],
         mode: suggested,
         closeMissing,
       });
@@ -56,7 +56,7 @@ export function ImportPage() {
       tables,
       fileName: fileMeta.name,
       fileSize: fileMeta.size,
-      existing: existing.data ?? [],
+      existing: existing.data?.findings ?? [],
       mode: nextMode,
       closeMissing: nextClose,
     });
@@ -94,9 +94,10 @@ export function ImportPage() {
         The file is read in this browser and is not sent to a third-party service. CyberGuard does not run network scans.
         Supported types: .xlsx, .xls, .csv up to 60 MB.
       </p>
-      <label className="block">
+      <label htmlFor="import-file" className="block">
         <span className="text-sm font-medium">Scanner export</span>
         <input
+          id="import-file"
           className="mt-2 block w-full rounded border border-stone-400 bg-white p-2"
           type="file"
           accept=".xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
@@ -121,9 +122,10 @@ export function ImportPage() {
             .
           </p>
           <div className="flex flex-wrap gap-4">
-            <label>
+            <label htmlFor="import-mode">
               Tracking mode
               <select
+                id="import-mode"
                 className="ml-2 rounded border p-1"
                 value={mode}
                 onChange={(e) => {
@@ -136,8 +138,9 @@ export function ImportPage() {
                 <option value="GROUPED_BY_FIX">Grouped by fix and team</option>
               </select>
             </label>
-            <label className="flex items-center gap-2">
+            <label htmlFor="import-close-missing" className="flex items-center gap-2">
               <input
+                id="import-close-missing"
                 type="checkbox"
                 checked={closeMissing}
                 onChange={(e) => {

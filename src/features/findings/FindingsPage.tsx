@@ -5,6 +5,7 @@ import { useAppServices } from "@/app/services";
 import { useAuth } from "@/app/AuthContext";
 import { formatDisplayDate } from "@/domain/normalize";
 import type { AssignedTeam, Severity, Status } from "@/domain/models";
+import { TrackerTruncationNotice } from "@/components/TrackerTruncationNotice";
 
 const PAGE = 25;
 
@@ -18,8 +19,10 @@ export function FindingsPage() {
   const [status, setStatus] = useState<"All" | Status>("All");
   const [page, setPage] = useState(0);
 
+  const rows = useMemo(() => findings.data?.findings ?? [], [findings.data]);
+
   const filtered = useMemo(() => {
-    return (findings.data ?? []).filter((f) => {
+    return rows.filter((f) => {
       if (team !== "All" && f.AssignedTeam !== team) return false;
       if (severity !== "All" && f.Severity !== severity) return false;
       if (status !== "All" && f.Status !== status) return false;
@@ -29,7 +32,7 @@ export function FindingsPage() {
       }
       return true;
     });
-  }, [findings.data, q, team, severity, status]);
+  }, [rows, q, team, severity, status]);
 
   const slice = filtered.slice(page * PAGE, page * PAGE + PAGE);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
@@ -37,14 +40,33 @@ export function FindingsPage() {
   return (
     <div className="space-y-4">
       <h2 className="text-2xl font-semibold">Findings</h2>
+      {findings.data ? (
+        <TrackerTruncationNotice truncated={findings.data.truncated} total={findings.data.total} />
+      ) : null}
       <div className="flex flex-wrap gap-3">
-        <label>
+        <label htmlFor="findings-search" className="text-sm">
           Search
-          <input className="ml-2 rounded border p-1" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+          <input
+            id="findings-search"
+            className="ml-2 rounded border p-1"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(0);
+            }}
+          />
         </label>
-        <label>
+        <label htmlFor="findings-team" className="text-sm">
           Team
-          <select className="ml-2 rounded border p-1" value={team} onChange={(e) => { setTeam(e.target.value as typeof team); setPage(0); }}>
+          <select
+            id="findings-team"
+            className="ml-2 rounded border p-1"
+            value={team}
+            onChange={(e) => {
+              setTeam(e.target.value as typeof team);
+              setPage(0);
+            }}
+          >
             <option>All</option>
             <option>Server</option>
             <option>Endpoint</option>
@@ -52,9 +74,17 @@ export function FindingsPage() {
             <option>Unassigned</option>
           </select>
         </label>
-        <label>
+        <label htmlFor="findings-severity" className="text-sm">
           Severity
-          <select className="ml-2 rounded border p-1" value={severity} onChange={(e) => { setSeverity(e.target.value as typeof severity); setPage(0); }}>
+          <select
+            id="findings-severity"
+            className="ml-2 rounded border p-1"
+            value={severity}
+            onChange={(e) => {
+              setSeverity(e.target.value as typeof severity);
+              setPage(0);
+            }}
+          >
             <option>All</option>
             <option>Critical</option>
             <option>High</option>
@@ -62,9 +92,17 @@ export function FindingsPage() {
             <option>Low</option>
           </select>
         </label>
-        <label>
+        <label htmlFor="findings-status" className="text-sm">
           Status
-          <select className="ml-2 rounded border p-1" value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPage(0); }}>
+          <select
+            id="findings-status"
+            className="ml-2 rounded border p-1"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as typeof status);
+              setPage(0);
+            }}
+          >
             <option>All</option>
             <option>Open</option>
             <option>Mitigated</option>
@@ -73,14 +111,17 @@ export function FindingsPage() {
         </label>
       </div>
       <table className="w-full text-left text-sm">
+        <caption className="sr-only">Tracked vulnerabilities</caption>
         <thead>
           <tr className="border-b">
-            <th className="py-2">Title</th>
-            <th>Host / group</th>
-            <th>Team</th>
-            <th>Severity</th>
-            <th>Due</th>
-            <th>Status</th>
+            <th scope="col" className="py-2">
+              Title
+            </th>
+            <th scope="col">Host / group</th>
+            <th scope="col">Team</th>
+            <th scope="col">Severity</th>
+            <th scope="col">Due</th>
+            <th scope="col">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -93,18 +134,28 @@ export function FindingsPage() {
               </td>
               <td>{f.Hostname}</td>
               <td>{f.AssignedTeam}</td>
-              <td>{f.Severity}{f.ZeroDay === "Yes" ? " · zero-day" : ""}</td>
+              <td>
+                {f.Severity}
+                {f.ZeroDay === "Yes" ? " · zero-day" : ""}
+              </td>
               <td>{formatDisplayDate(f.DueDate)}</td>
               <td>{f.Status}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {filtered.length === 0 ? <p role="status">No findings match these filters.</p> : null}
       <div className="flex gap-2">
-        <button type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="rounded border px-2 py-1">
-          Previous
+        <button
+          type="button"
+          disabled={page === 0}
+          onClick={() => setPage((p) => p - 1)}
+          className="rounded border px-2 py-1"
+          aria-label="Previous page"
+        >
+          Previous page
         </button>
-        <span>
+        <span aria-live="polite">
           Page {page + 1} of {pages}
         </span>
         <button
@@ -112,8 +163,9 @@ export function FindingsPage() {
           disabled={page + 1 >= pages}
           onClick={() => setPage((p) => p + 1)}
           className="rounded border px-2 py-1"
+          aria-label="Next page"
         >
-          Next
+          Next page
         </button>
       </div>
     </div>

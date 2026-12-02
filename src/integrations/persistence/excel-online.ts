@@ -1,5 +1,5 @@
 import { AccessError } from "@/domain/models";
-import type { Activity, Finding, ImportPreview } from "@/domain/models";
+import type { Activity, Finding, FindingListResult, ImportPreview } from "@/domain/models";
 import type { Repository } from "./repository";
 
 /**
@@ -7,7 +7,7 @@ import type { Repository } from "./repository";
  * Not claimed operational until the Power Apps connector is consented in the tenant.
  */
 export class ExcelOnlineRepository implements Repository {
-  async listFindings(): Promise<Finding[]> {
+  async listFindings(): Promise<FindingListResult> {
     throw new AccessError(
       "Cannot open CyberGuard_Data.xlsx. Share the app and add this account to the CyberGuard SharePoint site with Edit access, then allow the Excel Online (Business) connection.",
     );

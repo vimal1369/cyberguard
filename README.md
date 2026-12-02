@@ -13,6 +13,8 @@ npm run dev
 
 Open http://localhost:5173. You can **sign up as a company** (`/signup`), then copy the employee join link from Admin and share it (`/join/<token>`). People who open that link create their own employee account. Company admins can also add a user with a role and temporary password, or create a company-admin invite link.
 
+To share users and tracker rows across browsers, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` and run `supabase/schema.sql` in the Supabase SQL editor. See `docs/operations.md`. Never put the `service_role` key in the app.
+
 Local demo accounts (not Microsoft 365):
 
 | Role | Email | Password |

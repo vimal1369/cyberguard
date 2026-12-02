@@ -6,16 +6,17 @@
 
 This repository is a React + TypeScript + Vite code app that can be initialized with Power Apps CLI (`pac code init` / `pa app init`) when a tenant environment is available. Persistence is behind a `Repository` interface so Excel Online can be swapped for Dataverse later.
 
-**Track B (Next.js + PostgreSQL) was not selected.** Do not treat the local IndexedDB adapter as a production database.
+**Track B (Next.js + PostgreSQL) was not selected.** Hosted persistence is **Supabase Postgres + Auth** when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set. Without those values the app still uses the in-browser directory. Do not put the Supabase `service_role` key in the Vite app.
 
 ## What is implemented locally vs tenant-bound
 
 | Capability | Status |
 |---|---|
 | Domain rules, import, reconciliation, dashboard, Excel report | Implemented and unit tested |
-| Browser-local workbook (`IndexedDB`) | Development / UAT without connectors |
+| Browser-local workbook (`localStorage`) | Used when Supabase env vars are missing (tests / offline) |
+| Supabase users, companies, findings, activity | Used when URL + anon key are set; RLS isolates companies |
 | Excel Online (Business) adapter | Scaffolded; not claimed working until connector consent is tested |
-| Office 365 Users identity | Scaffolded; local identity used when Power Apps host is absent |
+| Office 365 Users identity | Scaffolded; local or Supabase identity used when Power Apps host is absent |
 | SharePoint site membership check | Scaffolded; returns an actionable error when not connected |
 | Phase 2 ServiceNow / reminders / monthly flow | Feature-flagged, not implemented |
 | Phase 3 Defender / Dataverse / Power BI | Feature-flagged, not implemented |

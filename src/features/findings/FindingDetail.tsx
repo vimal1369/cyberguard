@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppServices } from "@/app/services";
@@ -26,6 +26,25 @@ export function FindingDetail() {
   });
   const activity = useQuery({ queryKey: ["activity"], queryFn: () => repository.listActivity() });
   const [tab, setTab] = useState<Tab>("How to fix");
+  const panelId = useId();
+  const tabOrder: Tab[] = ["How to fix", "Risk", "CVEs", "Devices"];
+
+  const selectTab = useCallback((name: Tab) => setTab(name), []);
+
+  function onTabKeyDown(event: React.KeyboardEvent, name: Tab) {
+    const index = tabOrder.indexOf(name);
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      selectTab(tabOrder[(index + 1) % tabOrder.length]!);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectTab(tabOrder[(index - 1 + tabOrder.length) % tabOrder.length]!);
+    }
+  }
+
+  function tabPanelId(name: Tab): string {
+    return `${panelId}-${name.replace(/\s/g, "-")}`;
+  }
   const [reason, setReason] = useState("");
   const [control, setControl] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -109,20 +128,29 @@ export function FindingDetail() {
       </dl>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Finding details">
-        {(["How to fix", "Risk", "CVEs", "Devices"] as Tab[]).map((name) => (
+        {tabOrder.map((name) => (
           <button
             key={name}
             type="button"
             role="tab"
+            id={`tab-${tabPanelId(name)}`}
             aria-selected={tab === name}
+            aria-controls={tabPanelId(name)}
+            tabIndex={tab === name ? 0 : -1}
             className={`rounded px-3 py-1 text-sm ${tab === name ? "bg-teal-800 text-white" : "border"}`}
-            onClick={() => setTab(name)}
+            onClick={() => selectTab(name)}
+            onKeyDown={(e) => onTabKeyDown(e, name)}
           >
             {name}
           </button>
         ))}
       </div>
-      <section className="rounded border border-stone-300 bg-white p-4" role="tabpanel">
+      <section
+        id={tabPanelId(tab)}
+        aria-labelledby={`tab-${tabPanelId(tab)}`}
+        className="rounded border border-stone-300 bg-white p-4"
+        role="tabpanel"
+      >
         {tab === "How to fix" ? (
           <div className="space-y-2 whitespace-pre-wrap text-sm">
             {f.MitigationSteps}

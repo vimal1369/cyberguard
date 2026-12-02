@@ -1,25 +1,31 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
+import { useAppServices } from "@/app/services";
 import { AuthError, ROLE_LABELS } from "@/domain/models";
-import { ensureDirectorySeeded, findInvite, registerWithInvite } from "@/integrations/identity/directory";
+import type { InviteLookup } from "@/integrations/identity/directoryService";
 import { AuthShell } from "./AuthShell";
 
 export function JoinCompanyPage() {
   const { token = "" } = useParams();
   const { user, ready, login } = useAuth();
+  const { directory } = useAppServices();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [inviteReady, setInviteReady] = useState(false);
+  const [found, setFound] = useState<InviteLookup | null | undefined>(undefined);
 
   useEffect(() => {
-    void ensureDirectorySeeded().then(() => setInviteReady(true));
-  }, []);
-
-  const found = inviteReady ? findInvite(token) : null;
+    let cancelled = false;
+    void directory.lookupInvite(token).then((next) => {
+      if (!cancelled) setFound(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [directory, token]);
 
   if (ready && user) return <Navigate to="/" replace />;
 
@@ -28,7 +34,7 @@ export function JoinCompanyPage() {
     setError(null);
     setPending(true);
     try {
-      await registerWithInvite({ token, displayName, email, password });
+      await directory.registerWithInvite({ token, displayName, email, password });
       await login(email, password);
     } catch (e) {
       setError(e instanceof AuthError || e instanceof Error ? e.message : "Could not join this company.");
@@ -37,7 +43,7 @@ export function JoinCompanyPage() {
     }
   }
 
-  if (inviteReady && !found) {
+  if (found === null) {
     return (
       <AuthShell title="Invite link not valid">
         <p className="mt-3 text-sm text-stone-700">This company link is invalid or has been revoked. Ask a company admin for a new link or to add you as a user.</p>

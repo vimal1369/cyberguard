@@ -42,7 +42,31 @@ export const DEMO_PASSWORDS = {
   employee: "ChangeMe!Employee1",
 } as const;
 
+export type PublicUser = Omit<UserRecord, "passwordSalt" | "passwordHash">;
+
+export interface DirectorySnapshot {
+  companies: CompanyRecord[];
+  users: UserRecord[];
+  invites: InviteRecord[];
+  attempts: Record<string, AttemptState>;
+}
+
+export interface DirectoryStore {
+  load(): DirectorySnapshot;
+  save(snapshot: DirectorySnapshot): void;
+}
+
+export interface AttemptState {
+  count: number;
+  lockedUntil: number;
+}
+
+function emptySnapshot(): DirectorySnapshot {
+  return { companies: [], users: [], invites: [], attempts: {} };
+}
+
 function readJson<T>(key: string, fallback: T): T {
+  if (typeof localStorage === "undefined") return fallback;
   const raw = localStorage.getItem(key);
   if (!raw) return fallback;
   try {
@@ -56,16 +80,60 @@ function writeJson(key: string, value: unknown): void {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+const localStorageDirectoryStore: DirectoryStore = {
+  load() {
+    return {
+      companies: readJson<CompanyRecord[]>(COMPANIES_KEY, []),
+      users: readJson<UserRecord[]>(USERS_KEY, []),
+      invites: readJson<InviteRecord[]>(INVITES_KEY, []),
+      attempts: readJson<Record<string, AttemptState>>(ATTEMPTS_KEY, {}),
+    };
+  },
+  save(snapshot) {
+    writeJson(COMPANIES_KEY, snapshot.companies);
+    writeJson(USERS_KEY, snapshot.users);
+    writeJson(INVITES_KEY, snapshot.invites);
+    writeJson(ATTEMPTS_KEY, snapshot.attempts);
+  },
+};
+
+let directoryStore: DirectoryStore = localStorageDirectoryStore;
+
+export function setDirectoryStore(store: DirectoryStore | null): void {
+  directoryStore = store ?? localStorageDirectoryStore;
+}
+
+function snapshot(): DirectorySnapshot {
+  return directoryStore.load();
+}
+
+function persist(next: DirectorySnapshot): void {
+  directoryStore.save(next);
+}
+
+export function toPublicUser(user: UserRecord): PublicUser {
+  return {
+    userId: user.userId,
+    email: user.email,
+    displayName: user.displayName,
+    jobTitle: user.jobTitle,
+    role: user.role,
+    companyId: user.companyId,
+    active: user.active,
+    createdAt: user.createdAt,
+  };
+}
+
 export function listCompanies(): CompanyRecord[] {
-  return readJson<CompanyRecord[]>(COMPANIES_KEY, []);
+  return snapshot().companies;
 }
 
 export function listUsers(): UserRecord[] {
-  return readJson<UserRecord[]>(USERS_KEY, []);
+  return snapshot().users;
 }
 
 export function listInvites(): InviteRecord[] {
-  return readJson<InviteRecord[]>(INVITES_KEY, []);
+  return snapshot().invites;
 }
 
 export function getCompany(companyId: string): CompanyRecord | undefined {
@@ -86,12 +154,16 @@ function uniqueCompanyId(name: string): string {
 }
 
 function persistCompany(record: CompanyRecord): CompanyRecord {
-  writeJson(COMPANIES_KEY, [...listCompanies().filter((c) => c.companyId !== record.companyId), record]);
+  const next = snapshot();
+  next.companies = [...next.companies.filter((c) => c.companyId !== record.companyId), record];
+  persist(next);
   return record;
 }
 
 function persistInvite(record: InviteRecord): void {
-  writeJson(INVITES_KEY, [...listInvites().filter((i) => i.token !== record.token), record]);
+  const next = snapshot();
+  next.invites = [...next.invites.filter((i) => i.token !== record.token), record];
+  persist(next);
 }
 
 function defaultEmployeeInvite(company: CompanyRecord): InviteRecord {
@@ -178,7 +250,11 @@ function migrateCompanyJoinLinks(): void {
     changed = true;
     return updated;
   });
-  if (changed) writeJson(COMPANIES_KEY, next);
+  if (changed) {
+    const snap = snapshot();
+    snap.companies = next;
+    persist(snap);
+  }
 }
 
 export async function ensureDirectorySeeded(): Promise<void> {
@@ -211,9 +287,11 @@ export async function ensureDirectorySeeded(): Promise<void> {
     acme,
     globex,
   ];
-  writeJson(COMPANIES_KEY, companies);
-  writeJson(INVITES_KEY, [defaultEmployeeInvite(acme), defaultEmployeeInvite(globex)]);
-  writeJson(USERS_KEY, [
+  persist({
+    companies,
+    invites: [defaultEmployeeInvite(acme), defaultEmployeeInvite(globex)],
+    attempts: {},
+    users: [
     await createSeedUser({
       userId: "user-admin",
       email: "admin@cyberguard.local",
@@ -246,20 +324,16 @@ export async function ensureDirectorySeeded(): Promise<void> {
       companyId: "globex",
       password: DEMO_PASSWORDS.company,
     }),
-  ]);
-}
-
-interface AttemptState {
-  count: number;
-  lockedUntil: number;
+    ],
+  });
 }
 
 function attempts(): Record<string, AttemptState> {
-  return readJson<Record<string, AttemptState>>(ATTEMPTS_KEY, {});
+  return snapshot().attempts;
 }
 
 function setAttempts(map: Record<string, AttemptState>): void {
-  writeJson(ATTEMPTS_KEY, map);
+  persist({ ...snapshot(), attempts: map });
 }
 
 export async function authenticate(email: string, password: string, now = Date.now()): Promise<UserIdentity> {
@@ -328,7 +402,7 @@ export function setUserActive(actor: UserIdentity, userId: string, active: boole
   if (!canManageUser(actor, target)) throw new AuthError("You cannot change this user.");
   if (target.userId === actor.userId && !active) throw new AuthError("You cannot disable your own account.");
   target.active = active;
-  writeJson(USERS_KEY, users);
+  persist({ ...snapshot(), users });
 }
 
 function makeCompany(name: string): CompanyRecord {
@@ -378,7 +452,7 @@ async function persistNewUser(input: {
     active: true,
     createdAt: new Date().toISOString(),
   };
-  writeJson(USERS_KEY, [...listUsers(), record]);
+  persist({ ...snapshot(), users: [...listUsers(), record] });
   return toIdentity(record);
 }
 
@@ -469,6 +543,8 @@ export function usersVisibleTo(actor: UserIdentity): UserRecord[] {
 }
 
 export function resetDirectory(): void {
+  persist(emptySnapshot());
+  if (typeof localStorage === "undefined") return;
   localStorage.removeItem(USERS_KEY);
   localStorage.removeItem(COMPANIES_KEY);
   localStorage.removeItem(INVITES_KEY);

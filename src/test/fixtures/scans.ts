@@ -20,3 +20,11 @@ only,two
 export const GENERIC_MAPPED_CSV = `Hostname,Finding ID,Title,OS,CVSS
 WS-01,p-1,Workstation issue,Windows 11,9.1
 `;
+
+export const CROWDSTRIKE_CSV = `AID,Hostname,Vulnerability Name,Exploit Status,CVSS v3,OS,CVE IDs,Solution
+abc123,CS-WS-01,Example Falcon finding,Available,7.5,Windows 11,CVE-2026-4401,Apply vendor patch
+`;
+
+export const TENABLE_CSV = `DNS Name,Plugin ID,Plugin Name,Risk,CVSS v3 Base Score,CVE,Solution,Operating System
+tenable-db.example,19506,SSL certificate expires soon,Medium,5.0,,Renew certificate,Ubuntu 22.04
+`;

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
+import { useAppServices } from "@/app/services";
 import { AuthError } from "@/domain/models";
-import { registerCompany } from "@/integrations/identity/directory";
 import { AuthShell } from "./AuthShell";
 
 export function SignupCompanyPage() {
   const { user, ready, login } = useAuth();
+  const { directory } = useAppServices();
   const [companyName, setCompanyName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ export function SignupCompanyPage() {
     setError(null);
     setPending(true);
     try {
-      await registerCompany({ companyName, displayName, email, password });
+      await directory.registerCompany({ companyName, displayName, email, password });
       await login(email, password);
     } catch (e) {
       setError(e instanceof AuthError || e instanceof Error ? e.message : "Could not create the company.");

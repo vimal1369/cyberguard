@@ -4,29 +4,25 @@ import { useAuth } from "@/app/AuthContext";
 import { featureFlags } from "@/app/featureFlags";
 import { can } from "@/domain/auth";
 import { ROLE_LABELS, type UserIdentity, type UserRole } from "@/domain/models";
-import {
-  createCompany,
-  createInvite,
-  createUser,
-  getCompany,
-  joinUrlForToken,
-  listCompanies,
-  setUserActive,
-  usersVisibleTo,
-} from "@/integrations/identity/directory";
-import { LocalWorkbookRepository, resetLocalWorkbook } from "@/integrations/persistence/local-store";
+import { joinUrlForToken, type CompanyRecord } from "@/integrations/identity/directory";
 import { useAppServices } from "@/app/services";
 
 export function AdminPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { repository } = useAppServices();
+  const { directory } = useAppServices();
   const users = useQuery({
     queryKey: ["directory-users", user?.userId],
-    queryFn: () => usersVisibleTo(user!),
+    queryFn: () => directory.listVisibleUsers(user!),
     enabled: Boolean(user),
   });
-  const companies = listCompanies().filter((c) => c.companyId !== "platform");
+  const companyQuery = useQuery({
+    queryKey: ["companies", user?.userId],
+    queryFn: () => directory.listCompanies(),
+    enabled: Boolean(user),
+  });
+  const allCompanies = companyQuery.data ?? [];
+  const companies = allCompanies.filter((c) => c.companyId !== "platform");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +43,7 @@ export function AdminPage() {
     event.preventDefault();
     setMessage(null);
     try {
-      await createUser(actor, { email, displayName, password, role, companyId });
+      await directory.createUser(actor, { email, displayName, password, role, companyId });
       setEmail("");
       setDisplayName("");
       setPassword("");
@@ -62,9 +58,10 @@ export function AdminPage() {
     event.preventDefault();
     setMessage(null);
     try {
-      createCompany(actor, companyName);
+      await directory.createCompany(actor, companyName);
       setCompanyName("");
       setMessage("Company created.");
+      await queryClient.invalidateQueries({ queryKey: ["companies"] });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not create company.");
     }
@@ -78,7 +75,7 @@ export function AdminPage() {
       {actor.companyId !== "platform" || actor.role === "admin" ? (
         <ShareLinks
           actor={actor}
-          companyId={actor.role === "admin" ? companyId : actor.companyId}
+          company={allCompanies.find((c) => c.companyId === (actor.role === "admin" ? companyId : actor.companyId))}
           copied={copied}
           adminInviteUrl={adminInviteUrl}
           onCopied={setCopied}
@@ -121,7 +118,7 @@ export function AdminPage() {
             <label className="text-sm">
               Company
               <select className="mt-1 w-full rounded border p-2" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-                {listCompanies().map((c) => (
+                {allCompanies.map((c) => (
                   <option key={c.companyId} value={c.companyId}>
                     {c.name}
                   </option>
@@ -151,15 +148,17 @@ export function AdminPage() {
                 <td className="py-2">{row.displayName}</td>
                 <td>{row.email}</td>
                 <td>{ROLE_LABELS[row.role]}</td>
-                <td>{listCompanies().find((c) => c.companyId === row.companyId)?.name ?? row.companyId}</td>
+                <td>{allCompanies.find((c) => c.companyId === row.companyId)?.name ?? row.companyId}</td>
                 <td>
                   <button
                     type="button"
                     className="underline"
                     onClick={() => {
                       try {
-                        setUserActive(actor, row.userId, !row.active);
-                        void queryClient.invalidateQueries({ queryKey: ["directory-users"] });
+                        void directory.setUserActive(actor, row.userId, !row.active).then(
+                          () => queryClient.invalidateQueries({ queryKey: ["directory-users"] }),
+                          (e: unknown) => setMessage(e instanceof Error ? e.message : "Could not update user."),
+                        );
                       } catch (e) {
                         setMessage(e instanceof Error ? e.message : "Could not update user.");
                       }
@@ -214,13 +213,10 @@ export function AdminPage() {
           type="button"
           className="rounded border border-red-700 px-3 py-1.5 text-sm"
           onClick={() => {
-            const companyId =
-              repository instanceof LocalWorkbookRepository ? repository.getCompanyId() : actor.companyId;
-            resetLocalWorkbook(companyId === "platform" ? "acme" : companyId);
-            window.location.reload();
+            void directory.resetCompanyData(actor.companyId).then(() => window.location.reload());
           }}
         >
-          Reset this company’s local workbook
+          Reset this company’s tracker data
         </button>
       ) : null}
     </div>
@@ -229,7 +225,7 @@ export function AdminPage() {
 
 function ShareLinks({
   actor,
-  companyId,
+  company,
   copied,
   adminInviteUrl,
   onCopied,
@@ -237,14 +233,15 @@ function ShareLinks({
   onMessage,
 }: {
   actor: UserIdentity;
-  companyId: string;
+  company: CompanyRecord | undefined;
   copied: string | null;
   adminInviteUrl: string | null;
   onCopied: (value: string) => void;
   onAdminInvite: (url: string) => void;
   onMessage: (value: string) => void;
 }) {
-  const company = getCompany(companyId);
+  const { directory } = useAppServices();
+  const queryClient = useQueryClient();
   if (!company?.joinToken) return null;
   const employeeUrl = joinUrlForToken(company.joinToken);
 
@@ -276,10 +273,12 @@ function ShareLinks({
           type="button"
           className="rounded border px-3 py-1.5 text-sm"
           onClick={() => {
-            const invite = createInvite(actor, "company_employee", companyId);
-            onCopied("");
-            onMessage("Employee join link rotated. Old employee links will no longer work.");
-            void copy("employee", joinUrlForToken(invite.token));
+            void directory.createInvite(actor, "company_employee", company.companyId).then((invite) => {
+              onCopied("");
+              onMessage("Employee join link rotated. Old employee links will no longer work.");
+              void queryClient.invalidateQueries({ queryKey: ["companies"] });
+              void copy("employee", joinUrlForToken(invite.token));
+            }, (e: unknown) => onMessage(e instanceof Error ? e.message : "Could not rotate the link."));
           }}
         >
           Rotate employee link
@@ -288,10 +287,11 @@ function ShareLinks({
           type="button"
           className="rounded border px-3 py-1.5 text-sm"
           onClick={() => {
-            const invite = createInvite(actor, "company_admin", companyId);
-            const url = joinUrlForToken(invite.token);
-            onAdminInvite(url);
-            void copy("admin", url);
+            void directory.createInvite(actor, "company_admin", company.companyId).then((invite) => {
+              const url = joinUrlForToken(invite.token);
+              onAdminInvite(url);
+              void copy("admin", url);
+            }, (e: unknown) => onMessage(e instanceof Error ? e.message : "Could not create invite."));
           }}
         >
           Create company-admin invite

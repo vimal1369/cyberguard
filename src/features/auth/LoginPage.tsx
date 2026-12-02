@@ -33,7 +33,7 @@ export function LoginPage() {
   return (
     <AuthShell title="CyberGuard sign in">
         <p className="mt-2 text-sm text-stone-600">
-          Sessions last 8 hours. Tracker data is scoped to your company. This local directory is not Microsoft 365.
+          Sessions last 8 hours. Tracker data is scoped to your company. This is not Microsoft 365.
         </p>
         <form className="mt-6 space-y-3" onSubmit={(e) => void onSubmit(e)}>
           <label className="block text-sm">
@@ -82,7 +82,7 @@ export function LoginPage() {
           </Link>
         </p>
         <section className="mt-6 rounded border border-stone-300 bg-white p-3 text-xs text-stone-700">
-          <h2 className="font-semibold text-sm">Local demo accounts</h2>
+          <h2 className="font-semibold text-sm">Demo accounts</h2>
           <ul className="mt-2 space-y-1">
             <li>Admin: admin@cyberguard.local · {DEMO_PASSWORDS.admin}</li>
             <li>Company admin: admin@acme.example · {DEMO_PASSWORDS.company}</li>

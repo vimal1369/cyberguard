@@ -41,8 +41,8 @@ describe("login and session", () => {
     const globex = new LocalWorkbookRepository(false, "globex");
     const acmeRows = await acme.listFindings();
     const globexRows = await globex.listFindings();
-    expect(acmeRows.length).toBeGreaterThan(0);
-    expect(globexRows).toHaveLength(0);
+    expect(acmeRows.findings.length).toBeGreaterThan(0);
+    expect(globexRows.findings).toHaveLength(0);
   });
 
   it("company admin cannot create a platform admin", async () => {

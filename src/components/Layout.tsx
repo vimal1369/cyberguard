@@ -6,6 +6,8 @@ import { can } from "@/domain/auth";
 import { ROLE_LABELS } from "@/domain/models";
 import { useAppServices } from "@/app/services";
 import { LocalWorkbookRepository } from "@/integrations/persistence/local-store";
+import { SupabaseWorkbookRepository } from "@/integrations/supabase/repository";
+import { ApiWorkbookRepository } from "@/integrations/api/repository";
 
 export function Layout() {
   const { user, logout, switchCompany } = useAuth();
@@ -26,7 +28,13 @@ export function Layout() {
 
   async function onSwitch(companyId: string) {
     await switchCompany(companyId);
-    if (repository instanceof LocalWorkbookRepository) repository.setCompanyId(companyId);
+    if (
+      repository instanceof LocalWorkbookRepository ||
+      repository instanceof SupabaseWorkbookRepository ||
+      repository instanceof ApiWorkbookRepository
+    ) {
+      repository.setCompanyId(companyId);
+    }
     await queryClient.invalidateQueries();
   }
 
