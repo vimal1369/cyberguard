@@ -1,11 +1,11 @@
-import type { Activity, Finding, FindingListResult } from "../src/domain/models.ts";
-import { AccessError, ConflictError, PAGE_SIZE, MAX_PAGES } from "../src/domain/models.ts";
-import { importSummary } from "../src/domain/reconciliation.ts";
-import { nextTrackerAfterImport } from "../src/domain/import-commit.ts";
-import { timestampWithOffset } from "../src/domain/normalize.ts";
-import type { ImportPreview, UserIdentity } from "../src/domain/models.ts";
-import { seedActivity, seedFindings } from "../src/integrations/persistence/seed.ts";
-import { pool } from "./db.ts";
+import type { Activity, Finding, FindingListResult } from "../src/domain/models";
+import { AccessError, ConflictError, PAGE_SIZE, MAX_PAGES } from "../src/domain/models";
+import { importSummary } from "../src/domain/reconciliation";
+import { nextTrackerAfterImport } from "../src/domain/import-commit";
+import { timestampWithOffset } from "../src/domain/normalize";
+import type { ImportPreview, UserIdentity } from "../src/domain/models";
+import { seedActivity, seedFindings } from "../src/integrations/persistence/seed";
+import { pool } from "./db";
 
 const LIST_LIMIT = PAGE_SIZE * MAX_PAGES;
 

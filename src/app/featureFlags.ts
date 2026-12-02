@@ -1,5 +1,5 @@
 function flag(name: keyof ImportMetaEnv, fallback = false): boolean {
-  const raw = import.meta.env[name];
+  const raw = import.meta.env?.[name];
   if (raw === undefined) return fallback;
   return raw === "true" || raw === "1";
 }

@@ -4,7 +4,7 @@
 
 **Track A (Power Apps code app)** is the required fidelity baseline from CyberGuard Solution Details v1.0.
 
-This repository is a React + TypeScript + Vite code app that can be initialized with Power Apps CLI (`pac code init` / `pa app init`) when a tenant environment is available. Persistence is behind a `Repository` interface so Excel Online can be swapped for Dataverse later.
+This repository is a Next.js (App Router) React app. Pages and the `/api` routes run in one process so Vercel can host login and the tracker together. It can still be initialized with Power Apps CLI (`pac code init` / `pa app init`) when a tenant environment is available. Persistence is behind a `Repository` interface so Excel Online can be swapped for Dataverse later.
 
 **Track B (Next.js + PostgreSQL) was not selected.** Hosted persistence is **Supabase Postgres + Auth** when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set. Without those values the app still uses the in-browser directory. Do not put the Supabase `service_role` key in the Vite app.
 

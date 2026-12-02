@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export function supabaseUrl(): string {
-  return (import.meta.env.VITE_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
+  return (import.meta.env?.VITE_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
 }
 
 export function supabaseAnonKey(): string {
-  return (import.meta.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
+  return (import.meta.env?.VITE_SUPABASE_ANON_KEY ?? "").trim();
 }
 
 export function isSupabaseConfigured(): boolean {

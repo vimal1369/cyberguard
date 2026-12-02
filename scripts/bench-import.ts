@@ -2,8 +2,8 @@
  * Optional benchmark: node --import tsx scripts/bench-import.ts
  * Not part of default test run. 13s is a reference from the requirements doc, not a pass/fail SLA.
  */
-import type { ParsedTable } from "../src/domain/parse-rows.ts";
-import { buildImportPreview } from "../src/features/imports/importEngine.ts";
+import type { ParsedTable } from "../src/domain/parse-rows";
+import { buildImportPreview } from "../src/features/imports/importEngine";
 
 const ROW_COUNT = 264_976;
 

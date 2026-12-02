@@ -4,8 +4,8 @@ import type {
   DirectoryStore,
   InviteRecord,
   UserRecord,
-} from "../src/integrations/identity/directory.ts";
-import { pool } from "./db.ts";
+} from "../src/integrations/identity/directory";
+import { pool } from "./db";
 
 export class PostgresDirectoryStore implements DirectoryStore {
   private cache: DirectorySnapshot = { companies: [], users: [], invites: [], attempts: {} };

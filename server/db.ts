@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { postgresConfig } from "./env.ts";
+import { postgresConfig } from "./env";
 
 const { Pool, Client } = pg;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +41,7 @@ async function resolveConnection(): Promise<pg.PoolConfig> {
     port: cfg.port,
     database: cfg.database,
     ssl: { rejectUnauthorized: false },
-    max: 10,
+    max: process.env.VERCEL ? 1 : 10,
   };
   if (await canConnect(base)) return base;
 
@@ -69,6 +69,8 @@ async function resolveConnection(): Promise<pg.PoolConfig> {
 
 export async function initDb(): Promise<void> {
   pool = new Pool(await resolveConnection());
-  const sql = readFileSync(path.join(here, "pg-schema.sql"), "utf8");
+  const beside = path.join(here, "pg-schema.sql");
+  const fromRoot = path.join(process.cwd(), "server", "pg-schema.sql");
+  const sql = readFileSync(existsSync(beside) ? beside : fromRoot, "utf8");
   await pool.query(sql);
 }

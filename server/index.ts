@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cookieParser from "cookie-parser";
-import { AccessError, AuthError, ConflictError, ValidationError, type UserIdentity } from "../src/domain/models.ts";
-import { SESSION_TTL_MS } from "../src/domain/auth.ts";
+import { AccessError, AuthError, ConflictError, ValidationError, type UserIdentity } from "../src/domain/models";
+import { SESSION_TTL_MS } from "../src/domain/auth";
 import {
   authenticate,
   createCompany,
@@ -21,9 +21,9 @@ import {
   toPublicUser,
   listUsers,
   usersVisibleTo,
-} from "../src/integrations/identity/directory.ts";
-import { initDb, pool } from "./db.ts";
-import { PostgresDirectoryStore } from "./directory-store.ts";
+} from "../src/integrations/identity/directory";
+import { initDb, pool } from "./db";
+import { PostgresDirectoryStore } from "./directory-store";
 import {
   appendActivity,
   commitImport,
@@ -31,7 +31,7 @@ import {
   listFindings,
   resetCompanyData,
   updateFinding,
-} from "./findings.ts";
+} from "./findings";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const store = new PostgresDirectoryStore();
@@ -259,7 +259,8 @@ app.patch("/api/users/:id", async (req: Authed, res) => {
   try {
     const actor = await requireActor(req, res);
     if (!actor) return;
-    setUserActive(actor, req.params.id ?? "", Boolean(req.body.active));
+    const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    setUserActive(actor, userId ?? "", Boolean(req.body.active));
     await store.ready();
     res.json({ ok: true });
   } catch (error) {
