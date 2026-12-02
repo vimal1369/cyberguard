@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { DEVICE_TYPES, PRIORITIES, SEVERITIES, STATUSES, TEAMS, YES_NO } from "./models";
+
+export const findingSchema = z.object({
+  FindingKey: z.string().min(1),
+  ScanMonth: z.string(),
+  Hostname: z.string(),
+  IPAddress: z.string(),
+  OperatingSystem: z.string(),
+  DeviceType: z.enum(DEVICE_TYPES),
+  AssignedTeam: z.enum(TEAMS),
+  FindingID: z.string(),
+  Title: z.string(),
+  Product: z.string(),
+  Severity: z.enum(SEVERITIES),
+  CVSS: z.string(),
+  ExploitAvailable: z.enum(YES_NO),
+  ZeroDay: z.enum(YES_NO),
+  Priority: z.enum(PRIORITIES),
+  Sources: z.string(),
+  ReportedDate: z.string(),
+  LastSeen: z.string(),
+  DueDate: z.string(),
+  Status: z.enum(STATUSES),
+  MitigatedDate: z.string(),
+  MitigatedBy: z.string(),
+  AllowedDate: z.string(),
+  AllowedBy: z.string(),
+  AllowedReason: z.string(),
+  TicketNumber: z.string(),
+  MitigationSteps: z.string(),
+  ReferenceLink: z.string(),
+  DataNote: z.string(),
+  AffectedAssets: z.string(),
+  CVEList: z.string(),
+  RiskTypes: z.string(),
+  MitigatedAt: z.string(),
+  MitigatedByEmail: z.string(),
+  AllowedAt: z.string(),
+  AllowedByEmail: z.string(),
+  UpdatedOn: z.string(),
+});
+
+export const activitySchema = z.object({
+  Timestamp: z.string(),
+  Engineer: z.string(),
+  EngineerEmail: z.string(),
+  Action: z.string(),
+  FindingKey: z.string(),
+  Title: z.string(),
+  Team: z.string(),
+  Severity: z.string(),
+  Devices: z.string(),
+  Details: z.string(),
+});
+
+export const allowPayloadSchema = z.object({
+  businessReason: z.string().trim().min(1, "A business reason is required to allow a risk."),
+  compensatingControl: z.string().trim().min(1, "A compensating control is required to allow a risk."),
+});
