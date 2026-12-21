@@ -1,26 +1,34 @@
 # Implementation audit
 
-## Current architecture
+## Tenant validation
 
-React 19 + TypeScript (strict) + Vite 7 SPA under `cyberguard/`, structured as a Power Apps code app (Track A). Persistence is a `Repository` interface. Local development uses `LocalWorkbookRepository` (localStorage tables named like VulnTracker / ActivityLog). `ExcelOnlineRepository` is a non-operational adapter that returns an access error until connectors are consented.
+Live SharePoint / Microsoft 365 access was not available in this workspace (`pac`, `az` and tenant credentials were absent). The Graph Excel adapter and MSAL sign-in are implemented, but acceptance checks 1 and 8 still need a test site, app registration and user consent.
 
-## Phase 1 gaps vs live Power Apps app
+Scanner and ticket vendor sandboxes were also unavailable. The integration API, connection checks, on-demand sync, and ServiceNow / Freshservice / Serval adapters are implemented and covered by local mocked tests. Live connection checks remain open.
 
-| Area | This rebuild | Blocker |
-|---|---|---|
-| Microsoft 365 identity | Host context if present; otherwise local identity | Tenant host / Office 365 Users connector not tested |
-| Excel Online workbook | Interface + error adapter | SharePoint site membership, DLP, first-run consent |
-| UI pixel parity | Functional dashboard/import/detail/report | No screenshots of the live app were provided |
-| 264,976-row / 13s benchmark | Not run (no 12 MB sample in repo) | Need sanitized Rapid7 sample |
-| Excel Online pagination 500×40 | Constant enforced on local adapter | Connector behavior unverified |
+## Local vs tenant
 
-## Credentials / permissions needed (not assumed)
+| Capability | Status |
+|---|---|
+| Dashboard, detail sheet, import sheet, export | Implemented |
+| Local workbook without sample data | Used when Microsoft 365 is not configured |
+| Delegated Graph workbook adapter | Implemented; unverified against the live site |
+| Excel upload 150 MB / CSV 60 MB | Implemented |
+| Next.js App Router UI and same-origin API | Implemented on the `nextjs-migration` branch |
+| Entra-protected integration API | Implemented; local Bearer auth used when tenant IDs are empty |
+| Azure Key Vault secret load | Implemented; unused until `KEY_VAULT_URL` is set |
+| PostgreSQL finding history and ticket outbox | Implemented; in-memory store used when `DATABASE_URL` is empty |
+| On-demand Tenable VM, CrowdStrike Spotlight, Nessus sync | Implemented; live vendor tenants unverified |
+| Nessus Essentials / unreachable instance | Sync disabled with a reason; file import remains available |
+| Manual ServiceNow, Freshservice, Serval ticket create | Implemented; live providers unverified |
+| Ticket retry, Support-sheet link, Created ticket audit | Implemented |
+| Continuous internal ticket notes from DB history | Implemented |
+| Phase 3 Defender / Dataverse | Out of scope |
 
-- Power Platform environment with code apps enabled (`2c2e3cb9-5d15-e49d-b259-57837ca6ccd3` in source doc)
-- App owner and data site owners
-- Excel Online (Business) and Office 365 Users user consent
-- Edit access to `https://persistentsystems.sharepoint.com/sites/cyberguard-29949c`
+## Gaps
 
-## Phase 2 / 3
-
-Feature flags default false. ServiceNow and Defender modules throw if invoked. TicketNumber column reserved.
+- Confirm tenant DLP allows the Next.js host outbound calls to each vendor.
+- Confirm Nessus edition, network path from the Next.js host, and API key permissions.
+- Confirm Tenable exports finish within the host request limit.
+- Confirm each ticket provider's sandbox can create a ticket and an internal note.
+- Confirm Entra app roles or the configured scan-owner / engineer email lists in the target tenant.

@@ -28,7 +28,7 @@ Header matching is case-insensitive and ignores punctuation/spacing.
 | Hostname | Host, DNS Name, Hostname |
 | IPAddress | IP Address, IPv4 Address |
 | OperatingSystem | Operating System, OS |
-| FindingID | Plugin ID, Plugin |
+| FindingID | Plugin ID, Plugin, plugin.id |
 | Title | Name, Plugin Name, Synopsis |
 | Severity | Risk, Severity |
 | CVSS | CVSS v3.0 Base Score, CVSS, CVSS Base Score |

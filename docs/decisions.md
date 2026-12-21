@@ -4,9 +4,9 @@
 
 **Track A (Power Apps code app)** is the required fidelity baseline from CyberGuard Solution Details v1.0.
 
-This repository is a React + TypeScript + Vite code app that can be initialized with Power Apps CLI (`pac code init` / `pa app init`) when a tenant environment is available. Persistence is behind a `Repository` interface so Excel Online can be swapped for Dataverse later.
+This repository is a Next.js 16 App Router app. The dashboard stays a client-side React UI. Persistence is behind a `Repository` interface so Excel Online can be swapped for Dataverse later.
 
-**Track B (Next.js + PostgreSQL) was not selected.** Do not treat the local IndexedDB adapter as a production database.
+PostgreSQL is used only for finding history, ticket links, and the note outbox. Tracker rows stay in the SharePoint workbook. Do not treat the local browser workbook as a production database.
 
 ## What is implemented locally vs tenant-bound
 
@@ -17,7 +17,8 @@ This repository is a React + TypeScript + Vite code app that can be initialized 
 | Excel Online (Business) adapter | Scaffolded; not claimed working until connector consent is tested |
 | Office 365 Users identity | Scaffolded; local identity used when Power Apps host is absent |
 | SharePoint site membership check | Scaffolded; returns an actionable error when not connected |
-| Phase 2 ServiceNow / reminders / monthly flow | Feature-flagged, not implemented |
+| On-demand scanner sync and manual ticketing | Implemented behind the integration API; live vendors unverified |
+| Phase 2 reminders / monthly flow | Out of scope |
 | Phase 3 Defender / Dataverse / Power BI | Feature-flagged, not implemented |
 
 ## Grouped finding keys

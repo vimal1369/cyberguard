@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ConflictError } from "@/domain/models";
-import { LocalWorkbookRepository, resetLocalWorkbook } from "./local-store";
+import { LocalWorkbookRepository, resetLocalWorkbook, seedLocalWorkbook } from "./local-store";
 import { seedFindings } from "./seed";
 
 describe("local workbook repository", () => {
@@ -9,7 +9,13 @@ describe("local workbook repository", () => {
     resetLocalWorkbook();
   });
 
+  it("starts empty with no sample data", async () => {
+    const repo = new LocalWorkbookRepository();
+    expect(await repo.listFindings()).toHaveLength(0);
+  });
+
   it("pages at most 20,000 tracker rows", async () => {
+    seedLocalWorkbook(seedFindings());
     const repo = new LocalWorkbookRepository();
     const rows = await repo.listFindings();
     expect(rows.length).toBeLessThanOrEqual(20_000);
@@ -17,6 +23,7 @@ describe("local workbook repository", () => {
   });
 
   it("AT-17 conflict when UpdatedOn does not match", async () => {
+    seedLocalWorkbook(seedFindings());
     const repo = new LocalWorkbookRepository();
     const [row] = await repo.listFindings();
     if (!row) throw new Error("missing seed");
@@ -37,7 +44,16 @@ describe("local workbook repository", () => {
             groupingMode: "PER_DEVICE",
             mapping: {},
           },
-          buckets: { new: [], reopened: [], scannerVerified: [], unchanged: [], potentiallyMissing: [], errors: [] },
+          buckets: {
+            new: [],
+            reopened: [],
+            scannerVerified: [],
+            seenAgain: [],
+            unchanged: [],
+            potentiallyMissing: [],
+            newZeroDays: [],
+            errors: [],
+          },
           closeMissing: false,
           counts: { parsed: 0, invalid: 0, duplicates: 0 },
         },

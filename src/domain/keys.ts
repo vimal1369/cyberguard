@@ -1,25 +1,32 @@
 import { TEAM_CODES, type AssignedTeam } from "./models";
 import { shortSha256 } from "./hash";
-import { normalizeHostname, productFamily } from "./normalize";
+import { normalizeHostname } from "./normalize";
+
+function urlSafe(value: string): string {
+  return value.replace(/[/\\]/g, "").trim();
+}
 
 export function deviceFindingKey(hostname: string, findingId: string): string {
-  const host = normalizeHostname(hostname) || "UNKNOWN-HOST";
-  const id = findingId.trim() || "NO-ID";
+  const host = urlSafe(normalizeHostname(hostname) || "UNKNOWN-HOST");
+  const id = urlSafe(findingId.trim() || "NO-ID");
   return `${host}__${id}`;
 }
 
-export async function groupedFindingKey(input: {
-  team: AssignedTeam;
-  product: string;
-  findingId: string;
-  cves: string[];
-  title: string;
-}): Promise<string> {
+export function groupedFindingKey(input: { team: AssignedTeam; fixIdentity: string }): string {
   const teamCode = TEAM_CODES[input.team];
-  const family = productFamily(input.product) || "unknown-product";
-  const cvePart = [...input.cves].sort().join(",");
-  const fixIdentity = input.findingId.trim() || cvePart || input.title.trim().toLowerCase();
-  const canonical = `${teamCode}|${family.toLowerCase()}|${fixIdentity.toLowerCase()}`;
-  const hash = await shortSha256(canonical);
+  const hash = shortSha256(`${teamCode}|${input.fixIdentity.trim().toLowerCase()}`);
   return `FIX-${hash}-${teamCode}`;
+}
+
+export function isGroupedKey(key: string): boolean {
+  return key.startsWith("FIX-");
+}
+
+export function isCompatibleFindingKey(key: string): boolean {
+  if (/^FIX-[0-9a-f]{8}-(SRV|END|VM|TRI)$/.test(key)) return true;
+  return Boolean(key) && key.includes("__") && !key.includes("/") && !key.includes("\\");
+}
+
+export function incompatibleExistingKeys(keys: string[]): string[] {
+  return keys.filter((key) => key && !isCompatibleFindingKey(key));
 }

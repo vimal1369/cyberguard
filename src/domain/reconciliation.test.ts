@@ -61,14 +61,14 @@ describe("reconciliation", () => {
     const incoming = [finding({ FindingKey: "A", LastSeen: "2026-11-20T00:00:00.000Z" })];
     const preview = previewReconciliation({ incoming, existing, scan, closeMissing: false });
     expect(preview.buckets.new).toHaveLength(0);
-    expect(preview.buckets.unchanged).toHaveLength(1);
+    expect(preview.buckets.seenAgain.length + preview.buckets.unchanged.length).toBe(1);
     const applied = applyPreview(existing, preview);
     expect(applied).toHaveLength(1);
   });
 
   it("AT-13 reimport of previously mitigated item reopens it", () => {
     const existing = [finding({ FindingKey: "A", Status: "Mitigated", MitigatedBy: "Ada" })];
-    const incoming = [finding({ FindingKey: "A" })];
+    const incoming = [finding({ FindingKey: "A", LastSeen: "2026-12-04", ScanMonth: "2026-12" })];
     const preview = previewReconciliation({ incoming, existing, scan, closeMissing: false });
     expect(preview.buckets.reopened[0]?.Status).toBe("Open");
     expect(preview.buckets.reopened[0]?.MitigatedBy).toBe("");

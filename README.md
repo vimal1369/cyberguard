@@ -1,37 +1,28 @@
 # CyberGuard
 
-Phase 1 vulnerability import, routing, SLA, remediation and reporting app. Source requirements: CyberGuard Solution Details v1.0 (5 November 2026). Architecture: Power Apps code app (Track A) with persistence behind a repository interface.
+Vulnerability scan, management and mitigation workspace. The dashboard follows `propmt.md` and the approved screenshot extras (Mitigated vulnerabilities tab and within-SLA summary).
 
 ## Local development
 
 ```bash
-cd cyberguard
 npm install
 npm test
 npm run dev
 ```
 
-Open http://localhost:5173. You can **sign up as a company** (`/signup`), then copy the employee join link from Admin and share it (`/join/<token>`). People who open that link create their own employee account. Company admins can also add a user with a role and temporary password, or create a company-admin invite link.
+`npm run dev` starts the Next.js app and the same-origin integration API. If `clientId` and `tenantId` in `src/config/cyberguard.config.ts` are empty, sign-in uses a local engineer session and a browser workbook with **no sample data**. Import a scanner file, or sync from a configured scanner, to populate the tracker.
 
-Local demo accounts (not Microsoft 365):
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@cyberguard.local | ChangeMe!Admin1 |
-| Company admin | admin@acme.example | ChangeMe!Company1 |
-| Company employee | engineer@acme.example | ChangeMe!Employee1 |
-| Other company admin | admin@globex.example | ChangeMe!Company1 |
-
-Sessions last 8 hours (or until the tab is closed unless “keep me signed in” is checked). Each company’s findings are stored separately. Employees can remediate; only admins and company admins can import scans and manage users.
-
-Scanner files are parsed in the browser. Nothing is uploaded to a third-party service. CyberGuard does not perform network scans.
+Scanner files stay in the browser. Excel (`.xlsx`, `.xls`) uploads may be up to **150 MB**. CSV uploads may be up to **60 MB**. Vendor credentials stay on the API server.
 
 ## Production (tenant)
 
-Requires a Power Platform environment with code apps enabled, Excel Online (Business) and Office 365 Users connectors, and Edit access to the SharePoint site that holds `CyberGuard_Data.xlsx`. See `docs/permissions.md` and `docs/operations.md`.
+1. Register an Entra app and put `tenantId`, `clientId` and `redirectUri` in `src/config/cyberguard.config.ts`.
+2. Grant delegated `User.Read`, `Files.ReadWrite.All` and `Sites.Read.All`.
+3. Give engineers Edit access to the SharePoint site that holds `CyberGuard_Data.xlsx`.
+4. Excel Online (Business) is not supported for Power Apps code apps, so this build uses delegated Microsoft Graph against the same workbook.
 
-Phase 2 (ServiceNow, reminders, monthly flow) and Phase 3 (Defender, Dataverse, Power BI) stay feature-flagged and unimplemented until approved.
+On-demand scanner sync and manual ticket creation use the same-origin Next.js API. Apply `npm run migrate` when `DATABASE_URL` is set. Reminders, scheduled sync, and Phase 3 (Defender) stay out of scope.
 
 ## Tests
 
-`npm test` covers routing, severity/SLA, zero-day, trusted links, reconciliation, import mapping, concurrency conflicts, and the five-sheet Excel report.
+`npm test` covers routing, severity/SLA, zero-day, trusted links, reconciliation, import mapping, concurrency conflicts, upload limits, and the five-sheet Excel report.

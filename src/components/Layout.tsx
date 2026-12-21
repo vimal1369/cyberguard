@@ -1,104 +1,58 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { featureFlags } from "@/app/featureFlags";
-import { useAuth, useCompanies } from "@/app/AuthContext";
-import { can } from "@/domain/auth";
-import { ROLE_LABELS } from "@/domain/models";
-import { useAppServices } from "@/app/services";
-import { LocalWorkbookRepository } from "@/integrations/persistence/local-store";
+"use client";
 
-export function Layout() {
-  const { user, logout, switchCompany } = useAuth();
-  const { repository } = useAppServices();
-  const queryClient = useQueryClient();
-  const companies = useCompanies();
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { ShieldCheck } from "lucide-react";
+import { useAuth } from "@/app/AuthContext";
 
-  const links = [
-    { to: "/", label: "Dashboard", show: true },
-    { to: "/import", label: "Import scan", show: can(user, "importScan") },
-    { to: "/findings", label: "Findings", show: true },
-    { to: "/activity", label: "Activity", show: can(user, "viewActivity") },
-    { to: "/admin", label: "Admin", show: can(user, "manageCompanyUsers") },
-  ].filter((link) => link.show);
-
-  const dataCompany =
-    user?.role === "admin" && user.companyId === "platform" ? "acme" : (user?.companyId ?? "acme");
-
-  async function onSwitch(companyId: string) {
-    await switchCompany(companyId);
-    if (repository instanceof LocalWorkbookRepository) repository.setCompanyId(companyId);
-    await queryClient.invalidateQueries();
-  }
+export function Layout({ children }: { children: ReactNode }) {
+  const { user, logout } = useAuth();
+  const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-[#f4f1ea] text-stone-900">
-      <a className="skip-link" href="#main">
-        Skip to content
+    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+      <a className="skip-link" href="#vulnerabilities">
+        Skip to vulnerabilities
       </a>
-      <header className="border-b border-stone-300 bg-[#1f2a24] text-stone-100">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-teal-300">Infra Management Practice</p>
-            <h1 className="text-xl font-semibold">CyberGuard</h1>
+      <header className="bg-zinc-950 text-white">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-rose-500 text-white">
+                <ShieldCheck aria-hidden className="h-5 w-5" />
+              </span>
+              <span className="text-lg font-semibold">
+                Cyber<span className="text-rose-400">Guard</span>
+              </span>
+            </div>
+            <nav aria-label="Primary" className="flex gap-3 text-sm">
+              <Link href="/" className={pathname === "/" ? "text-white" : "text-zinc-300 hover:text-white"}>
+                Vulnerability report
+              </Link>
+              <Link href="/mitigated" className={pathname === "/mitigated" ? "text-white" : "text-zinc-300 hover:text-white"}>
+                Mitigated vulnerabilities
+              </Link>
+            </nav>
           </div>
           {user ? (
-            <div className="text-right text-sm">
-              <p>
-                <span className="font-medium">{user.displayName}</span>
-                <span className="text-stone-400"> · {user.email}</span>
-              </p>
-              <p className="mt-1 flex flex-wrap items-center justify-end gap-2">
-                <span className="rounded bg-teal-800 px-2 py-0.5 text-xs">{ROLE_LABELS[user.role]}</span>
-                <span className="text-stone-300">{user.companyName}</span>
-                {can(user, "switchCompany") ? (
-                  <label>
-                    <span className="sr-only">Company</span>
-                    <select
-                      className="rounded bg-stone-800 p-1 text-xs"
-                      value={dataCompany}
-                      onChange={(e) => void onSwitch(e.target.value)}
-                    >
-                      {companies.map((c) => (
-                        <option key={c.companyId} value={c.companyId}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <button type="button" className="rounded border border-stone-500 px-2 py-0.5 text-xs" onClick={() => void logout()}>
-                  Sign out
-                </button>
-              </p>
+            <div className="flex items-center gap-3 text-sm">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-zinc-700 text-xs">
+                {user.displayName
+                  .split(" ")
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
+              <button type="button" className="text-zinc-300 hover:text-white" onClick={() => void logout()}>
+                Sign out
+              </button>
             </div>
           ) : null}
         </div>
-        <nav aria-label="Primary" className="mx-auto max-w-6xl px-4 pb-3">
-          <ul className="flex flex-wrap gap-2">
-            {links.map((link) => (
-              <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={link.to === "/"}
-                  className={({ isActive }) =>
-                    `inline-block rounded px-3 py-1.5 text-sm ${isActive ? "bg-teal-700 text-white" : "text-stone-200 hover:bg-stone-700"}`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </header>
-      {featureFlags.phase2Ticketing || featureFlags.phase3Defender ? null : (
-        <p className="mx-auto max-w-6xl px-4 pt-3 text-xs text-stone-600">
-          Phase 2 (ServiceNow, reminders) and Phase 3 (Defender, Dataverse) are not implemented.
-        </p>
-      )}
-      <main id="main" className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
-      </main>
+      <main className="mx-auto max-w-[1500px] px-4 py-6">{children}</main>
     </div>
   );
 }

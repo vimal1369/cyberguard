@@ -1,7 +1,10 @@
 import ExcelJS from "exceljs";
 import type { Activity, Finding } from "@/domain/models";
-import { formatDisplayDate, timestampWithOffset } from "@/domain/normalize";
+import { deviceCount, versionChip } from "@/domain/display";
+import { daysOverdue, withinSla } from "@/domain/sla";
 import { priorityLabel } from "@/domain/severity";
+import { calendarDate } from "@/domain/sla";
+import type { SupportRecord } from "@/integrations/persistence/support";
 
 function sanitizeCell(value: string): string {
   const text = value ?? "";
@@ -9,94 +12,220 @@ function sanitizeCell(value: string): string {
   return text;
 }
 
-function findingRow(f: Finding) {
-  return [
-    f.FindingKey,
-    f.Hostname,
-    f.AssignedTeam,
-    f.Severity,
-    priorityLabel(f.Priority),
-    f.Status,
-    f.Title,
-    f.Product,
-    f.CVEList,
-    formatDisplayDate(f.DueDate),
-    f.MitigatedBy,
-    formatDisplayDate(f.MitigatedAt || f.MitigatedDate),
-    f.AllowedBy,
-    f.AllowedReason,
-    f.ZeroDay,
-    f.AffectedAssets,
-  ];
+function excelDate(value: string): Date | string {
+  if (!value) return "";
+  const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  return Number.isNaN(parsed.getTime()) ? value : parsed;
 }
 
-const HEADERS = [
-  "Finding key",
-  "Hostname / grouping",
-  "Team",
-  "Severity",
-  "Priority",
-  "Status",
-  "Title",
-  "Product",
-  "CVEs",
-  "Due date",
-  "Mitigated by",
-  "Mitigated at",
-  "Allowed by",
-  "Risk acceptance reason",
-  "Zero-day",
-  "Devices",
-];
+function software(finding: Finding): string {
+  return finding.Product.replace(/\b\d+(?:\.\d+){1,4}\b/g, "").trim() || finding.Product;
+}
 
-async function addSheet(wb: ExcelJS.Workbook, name: string, headers: string[], rows: string[][]) {
-  const sheet = wb.addWorksheet(name);
-  sheet.addRow(headers.map(sanitizeCell));
-  for (const row of rows) sheet.addRow(row.map(sanitizeCell));
+function versionChange(finding: Finding): string {
+  const chip = versionChip(finding);
+  return chip ? `${chip.installed} → ${chip.target}` : "";
+}
+
+async function styleSheet(sheet: ExcelJS.Worksheet, widths: number[]) {
   sheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: widths.length },
+  };
+  widths.forEach((width, index) => {
+    sheet.getColumn(index + 1).width = width;
+  });
 }
 
-export async function buildReportBuffer(findings: Finding[], activity: Activity[]): Promise<ArrayBuffer> {
+function fullDeviceList(finding: Finding, support: SupportRecord[]): string {
+  const extra = support.find((row) => row.FindingKey === finding.FindingKey);
+  return extra?.FullIPAddress || extra?.FullAffectedAssets || finding.IPAddress || finding.Hostname;
+}
+
+function appendFullLists(sheet: ExcelJS.Worksheet, rows: Finding[], support: SupportRecord[]): void {
+  const truncated = rows.filter((row) => {
+    const full = fullDeviceList(row, support);
+    return full && full !== row.IPAddress && (row.IPAddress.includes("… +") || full.split(",").length > row.IPAddress.split(",").length);
+  });
+  if (!truncated.length) return;
+  sheet.addRow([]);
+  sheet.addRow(["Full device lists"]);
+  sheet.addRow(["FindingKey", "Title", "Devices"]);
+  for (const row of truncated) {
+    sheet.addRow([row.FindingKey, sanitizeCell(row.Title), sanitizeCell(fullDeviceList(row, support))]);
+  }
+}
+
+export async function buildReportBuffer(
+  findings: Finding[],
+  activity: Activity[],
+  generatedBy = "",
+  support: SupportRecord[] = [],
+): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
   wb.created = new Date();
-  const exported = timestampWithOffset();
   const open = findings.filter((f) => f.Status === "Open");
   const mitigated = findings.filter((f) => f.Status === "Mitigated");
   const allowed = findings.filter((f) => f.Status === "Allowed");
+  const severities = ["Critical", "High", "Medium", "Low"] as const;
 
-  await addSheet(wb, "Summary", ["Metric", "Value"], [
-    ["Export date", exported],
-    ["Total tracked items", String(findings.length)],
-    ["Open", String(open.length)],
-    ["Mitigated", String(mitigated.length)],
-    ["Allowed", String(allowed.length)],
-    ["Server open", String(open.filter((f) => f.AssignedTeam === "Server").length)],
-    ["Endpoint open", String(open.filter((f) => f.AssignedTeam === "Endpoint").length)],
-    ["Virtual Machine open", String(open.filter((f) => f.AssignedTeam === "Virtual Machine").length)],
-    ["Unassigned open", String(open.filter((f) => f.AssignedTeam === "Unassigned").length)],
-    ["Zero-day open", String(open.filter((f) => f.ZeroDay === "Yes").length)],
-    ["P1 open", String(open.filter((f) => f.Priority === "High").length)],
+  const summary = wb.addWorksheet("Summary");
+  summary.addRow(["CyberGuard vulnerability report"]);
+  summary.addRow(["Generated", excelDate(new Date().toISOString())]);
+  summary.addRow(["Generated by", generatedBy]);
+  summary.addRow([]);
+  summary.addRow(["Status", "Critical", "High", "Medium", "Low", "Total"]);
+  for (const status of ["Open", "Mitigated", "Allowed"] as const) {
+    const rows = findings.filter((f) => f.Status === status);
+    summary.addRow([
+      status,
+      ...severities.map((severity) => rows.filter((f) => f.Severity === severity).length),
+      rows.length,
+    ]);
+  }
+  summary.addRow([]);
+  summary.addRow(["Mitigations by engineer", "Items", "Devices"]);
+  const byEngineer = new Map<string, { items: number; devices: number }>();
+  for (const row of mitigated) {
+    const key = row.MitigatedBy || "Unknown";
+    const current = byEngineer.get(key) ?? { items: 0, devices: 0 };
+    current.items += 1;
+    current.devices += deviceCount(row);
+    byEngineer.set(key, current);
+  }
+  for (const [engineer, stats] of byEngineer) {
+    summary.addRow([engineer, stats.items, stats.devices]);
+  }
+  summary.getColumn(1).width = 36;
+  summary.getColumn(2).width = 22;
+
+  const mitigatedSheet = wb.addWorksheet("Mitigated");
+  mitigatedSheet.addRow([
+    "Severity",
+    "Title",
+    "Team",
+    "Devices",
+    "Software",
+    "Version change",
+    "Mitigated by",
+    "Engineer email",
+    "Mitigated at",
+    "Reported",
+    "Due",
+    "Within SLA",
+    "Vulnerability ID",
+    "CVEs",
   ]);
-  await addSheet(wb, "Mitigated", HEADERS, mitigated.map(findingRow));
-  await addSheet(wb, "Allowed", HEADERS, allowed.map(findingRow));
-  await addSheet(wb, "Open", HEADERS, open.map(findingRow));
-  await addSheet(
-    wb,
-    "Activity log",
-    ["Timestamp", "Engineer", "Engineer email", "Action", "Finding key", "Title", "Team", "Severity", "Devices", "Details"],
-    activity.map((a) => [
-      a.Timestamp,
-      a.Engineer,
-      a.EngineerEmail,
-      a.Action,
-      a.FindingKey,
-      a.Title,
-      a.Team,
-      a.Severity,
-      a.Devices,
-      a.Details,
-    ]),
-  );
+  for (const row of mitigated) {
+    mitigatedSheet.addRow([
+      row.Severity,
+      sanitizeCell(row.Title),
+      row.AssignedTeam,
+      deviceCount(row),
+      sanitizeCell(software(row)),
+      versionChange(row),
+      sanitizeCell(row.MitigatedBy),
+      row.MitigatedByEmail,
+      excelDate(row.MitigatedAt || row.MitigatedDate),
+      excelDate(calendarDate(row.ReportedDate)),
+      excelDate(calendarDate(row.DueDate)),
+      withinSla(row) ? "Yes" : "No",
+      row.FindingID,
+      sanitizeCell(row.CVEList),
+    ]);
+  }
+  await styleSheet(mitigatedSheet, [12, 40, 18, 10, 24, 24, 20, 28, 20, 14, 14, 12, 22, 28]);
+  appendFullLists(mitigatedSheet, mitigated, support);
+
+  const allowedSheet = wb.addWorksheet("Allowed");
+  allowedSheet.addRow([
+    "Severity",
+    "Title",
+    "Team",
+    "Devices",
+    "Allowed by",
+    "Engineer email",
+    "Allowed at",
+    "Reason",
+    "Vulnerability ID",
+  ]);
+  for (const row of allowed) {
+    allowedSheet.addRow([
+      row.Severity,
+      sanitizeCell(row.Title),
+      row.AssignedTeam,
+      deviceCount(row),
+      sanitizeCell(row.AllowedBy),
+      row.AllowedByEmail,
+      excelDate(row.AllowedAt || row.AllowedDate),
+      sanitizeCell(row.AllowedReason),
+      row.FindingID,
+    ]);
+  }
+  await styleSheet(allowedSheet, [12, 40, 18, 10, 20, 28, 20, 40, 22]);
+  appendFullLists(allowedSheet, allowed, support);
+
+  const openSheet = wb.addWorksheet("Open");
+  openSheet.addRow([
+    "Severity",
+    "Priority",
+    "Title",
+    "Team",
+    "Devices",
+    "Software",
+    "Version change",
+    "Reported",
+    "Due",
+    "Days overdue",
+    "Zero-day",
+    "Vulnerability ID",
+  ]);
+  for (const row of open) {
+    openSheet.addRow([
+      row.Severity,
+      priorityLabel(row.Priority),
+      sanitizeCell(row.Title),
+      row.AssignedTeam,
+      deviceCount(row),
+      sanitizeCell(software(row)),
+      versionChange(row),
+      excelDate(calendarDate(row.ReportedDate)),
+      excelDate(calendarDate(row.DueDate)),
+      daysOverdue(row),
+      row.ZeroDay,
+      row.FindingID,
+    ]);
+  }
+  await styleSheet(openSheet, [12, 14, 40, 18, 10, 24, 24, 14, 14, 14, 12, 22]);
+  appendFullLists(openSheet, open, support);
+
+  const activitySheet = wb.addWorksheet("Activity log");
+  activitySheet.addRow(["Time", "Engineer", "Engineer email", "Action", "Title", "Team", "Severity", "Devices", "Details"]);
+  for (const row of [...activity].sort((a, b) => b.Timestamp.localeCompare(a.Timestamp))) {
+    activitySheet.addRow([
+      excelDate(row.Timestamp),
+      sanitizeCell(row.Engineer),
+      row.EngineerEmail,
+      row.Action,
+      sanitizeCell(row.Title),
+      row.Team,
+      row.Severity,
+      row.Devices,
+      sanitizeCell(row.Details),
+    ]);
+  }
+  await styleSheet(activitySheet, [20, 20, 28, 22, 36, 18, 12, 10, 40]);
+
+  for (const sheet of [mitigatedSheet, allowedSheet, openSheet, activitySheet]) {
+    sheet.eachRow((row, index) => {
+      if (index === 1) return;
+      row.eachCell((cell) => {
+        if (cell.value instanceof Date) cell.numFmt = "dd mmm yyyy hh:mm";
+      });
+    });
+  }
+  summary.getRow(2).getCell(2).numFmt = "dd mmm yyyy hh:mm";
 
   const buffer = await wb.xlsx.writeBuffer();
   if (buffer instanceof ArrayBuffer) return buffer;
@@ -104,8 +233,13 @@ export async function buildReportBuffer(findings: Finding[], activity: Activity[
   return copy.buffer;
 }
 
-export async function buildReportWorkbook(findings: Finding[], activity: Activity[]): Promise<Blob> {
-  const buffer = await buildReportBuffer(findings, activity);
+export async function buildReportWorkbook(
+  findings: Finding[],
+  activity: Activity[],
+  generatedBy = "",
+  support: SupportRecord[] = [],
+): Promise<Blob> {
+  const buffer = await buildReportBuffer(findings, activity, generatedBy, support);
   const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : new Uint8Array(buffer);
   return new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -113,6 +247,6 @@ export async function buildReportWorkbook(findings: Finding[], activity: Activit
 }
 
 export function reportFileName(at = new Date()): string {
-  const day = formatDisplayDate(at.toISOString()).replace(/ /g, "-");
-  return `CyberGuard Vulnerability Report ${day}.xlsx`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `CyberGuard_Vulnerability_Report_${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}.xlsx`;
 }
