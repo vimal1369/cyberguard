@@ -56,5 +56,5 @@ export const activitySchema = z.object({
 
 export const allowPayloadSchema = z.object({
   businessReason: z.string().trim().min(1, "A business reason is required to allow a risk."),
-  compensatingControl: z.string().trim().min(1, "A compensating control is required to allow a risk."),
+  compensatingControl: z.string().trim().optional().default(""),
 });

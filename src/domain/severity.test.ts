@@ -21,6 +21,6 @@ describe("severity and SLA", () => {
   });
 
   it("adds calendar days across month boundaries in UTC", () => {
-    expect(addCalendarDays("2026-11-29T00:00:00.000Z", 7)).toBe("2026-12-06T00:00:00.000Z");
+    expect(addCalendarDays("2026-11-29", 7)).toBe("2026-12-06");
   });
 });

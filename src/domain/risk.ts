@@ -9,7 +9,7 @@ export const RISK_CATALOG: RiskType[] = [
     id: "rce",
     label: "Remote code execution",
     meaning:
-      "An attacker could run their own code on the device, usually through a malicious page, file or message, then install malware or ransomware or steal data.",
+      "An attacker could run their own code on the device, usually by luring a user to a malicious page, file or message, then install malware or ransomware or steal data.",
   },
   {
     id: "eop",
@@ -41,17 +41,20 @@ export const RISK_CATALOG: RiskType[] = [
   {
     id: "input",
     label: "Improper input handling",
-    meaning: "Unexpected input is not handled safely and can crash the app, expose data or allow code execution.",
+    meaning:
+      "Unexpected input is not handled safely; depending on the code path it can crash the app, expose data or allow code execution.",
   },
   {
     id: "missing",
     label: "Missing security update",
-    meaning: "Vulnerabilities the vendor has already fixed stay exploitable, and attackers actively target known, unpatched flaws.",
+    meaning:
+      "Vulnerabilities the vendor has already published and fixed stay exploitable on this version, and attackers actively target known, unpatched flaws.",
   },
   {
     id: "spoof",
     label: "Spoofing",
-    meaning: "Attackers could fake trusted content, addresses or prompts to trick users into giving up credentials.",
+    meaning:
+      "Attackers could fake trusted content, addresses or prompts to trick users into giving up credentials or approving actions.",
   },
   {
     id: "dos",
@@ -61,7 +64,8 @@ export const RISK_CATALOG: RiskType[] = [
   {
     id: "config",
     label: "Insecure configuration",
-    meaning: "A hardening gap that widens the attack surface and is commonly abused for lateral movement or interception.",
+    meaning:
+      "A hardening gap that widens the attack surface; attackers commonly abuse such settings for lateral movement or interception.",
   },
 ];
 

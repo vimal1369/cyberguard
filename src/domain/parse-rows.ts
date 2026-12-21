@@ -1,6 +1,14 @@
 import type { ImportError, NormalizedScanRow, ScannerFormat } from "./models";
 import type { DomainColumn } from "./scanner-maps";
-import { extractCves, parseBooleanFlag, parseCvss, parseDate, severityFromSheetName } from "./normalize";
+import {
+  extractCves,
+  installedProductFromEvidence,
+  isMacHostname,
+  parseBooleanFlag,
+  parseCvss,
+  parseDate,
+  severityFromSheetName,
+} from "./normalize";
 import { detectScannerFormat, mapHeaders, requiredMapped } from "./scanner-maps";
 
 export interface ParsedTable {
@@ -22,32 +30,50 @@ function cell(row: Record<string, string>, header: string | undefined): string {
   return row[header] ?? "";
 }
 
-export function normalizeTables(tables: ParsedTable[], sourceName: string): ParseResult {
-  const allHeaders = [...new Set(tables.flatMap((t) => t.headers))];
-  const detected = detectScannerFormat(allHeaders);
-  const { mapping } = mapHeaders(allHeaders);
-  const missing = requiredMapped(mapping);
-  const errors: ImportError[] = [];
-  if (missing.length) {
-    errors.push({ rowNumber: 0, message: `Missing required columns: ${missing.join(", ")}` });
-  }
+function scannerReportsFixed(status: string, fixedDate: string): boolean {
+  const value = status.trim().toLowerCase();
+  if (["fixed", "closed", "remediated", "resolved"].includes(value)) return true;
+  return Boolean(fixedDate.trim());
+}
 
+export function normalizeTables(tables: ParsedTable[], sourceName: string): ParseResult {
+  const errors: ImportError[] = [];
   const rows: NormalizedScanRow[] = [];
   const seen = new Map<string, number>();
   let duplicateKeys = 0;
   let rowNumber = 1;
+  let format: ScannerFormat = "generic";
+  let mapping: Partial<Record<DomainColumn, string>> = {};
 
   for (const table of tables) {
+    const detected = detectScannerFormat(table.headers);
+    const mapped = mapHeaders(table.headers);
+    if (detected.score >= (format === "generic" ? 0 : 1) || !mapping.hostname) {
+      format = detected.format;
+      mapping = mapped.mapping;
+    }
+    const missing = requiredMapped(mapped.mapping);
+    if (missing.length) {
+      errors.push({
+        rowNumber: 0,
+        message: `Sheet ${table.sheetName}: missing required columns: ${missing.join(", ")}`,
+      });
+    }
     const sheetSeverity = severityFromSheetName(table.sheetName);
     for (const raw of table.rows) {
       rowNumber += 1;
-      const hostname = cell(raw, mapping.hostname).trim();
-      const title = cell(raw, mapping.title).trim();
-      const findingId = cell(raw, mapping.findingId).trim();
-      const cveText = `${cell(raw, mapping.cve)} ${title} ${cell(raw, mapping.solution)}`;
+      let hostname = cell(raw, mapped.mapping.hostname).trim();
+      const ipAddress = cell(raw, mapped.mapping.ipAddress).trim();
+      const title = cell(raw, mapped.mapping.title).trim();
+      const findingId = cell(raw, mapped.mapping.findingId).trim();
+      const cveText = `${cell(raw, mapped.mapping.cve)} ${title} ${cell(raw, mapped.mapping.solution)}`;
       const cves = extractCves(cveText);
-      if (!hostname && !title && !findingId && cves.length === 0) {
-        continue;
+      if (!hostname && !ipAddress && !title && !findingId && cves.length === 0) continue;
+      const dataNotes: string[] = [];
+      if (hostname && isMacHostname(hostname)) continue;
+      if (!hostname && ipAddress) {
+        hostname = ipAddress;
+        dataNotes.push("Hostname missing in scan - IP used as hostname");
       }
       if (!hostname) {
         errors.push({ rowNumber, message: "Hostname is missing", findingId });
@@ -57,27 +83,32 @@ export function normalizeTables(tables: ParsedTable[], sourceName: string): Pars
         errors.push({ rowNumber, message: "Title, finding ID and CVE are all missing", hostname });
         continue;
       }
-      const solution = cell(raw, mapping.solution);
-      const patch = parseBooleanFlag(cell(raw, mapping.patchAvailable));
+      const solution = cell(raw, mapped.mapping.solution);
+      const evidence = cell(raw, mapped.mapping.evidence);
+      const productFromEvidence = installedProductFromEvidence(evidence);
+      const patch = parseBooleanFlag(cell(raw, mapped.mapping.patchAvailable));
+      const status = cell(raw, mapped.mapping.status);
+      const fixedDate = cell(raw, mapped.mapping.fixed);
       const row: NormalizedScanRow = {
         hostname,
-        ipAddress: cell(raw, mapping.ipAddress).trim(),
-        operatingSystem: cell(raw, mapping.operatingSystem),
+        ipAddress,
+        operatingSystem: cell(raw, mapped.mapping.operatingSystem),
         findingId,
         title: title || findingId || cves[0] || "Untitled finding",
-        product: cell(raw, mapping.product).trim(),
-        severityLabel: cell(raw, mapping.severity),
-        cvss: parseCvss(cell(raw, mapping.cvss)),
-        exploitAvailable: parseBooleanFlag(cell(raw, mapping.exploit)),
+        product: cell(raw, mapped.mapping.product).trim() || productFromEvidence,
+        severityLabel: cell(raw, mapped.mapping.severity),
+        cvss: parseCvss(cell(raw, mapped.mapping.cvss)),
+        exploitAvailable: parseBooleanFlag(cell(raw, mapped.mapping.exploit)),
         vendorFixAvailable: patch,
+        scannerFixed: scannerReportsFixed(status, fixedDate),
         cves,
         solution,
-        referenceLink: cell(raw, mapping.reference),
-        reportedDate: parseDate(cell(raw, mapping.reportedDate)),
-        lastSeen: parseDate(cell(raw, mapping.lastSeen)),
+        referenceLink: cell(raw, mapped.mapping.reference),
+        reportedDate: parseDate(cell(raw, mapped.mapping.reportedDate)),
+        lastSeen: parseDate(cell(raw, mapped.mapping.lastSeen)),
         source: sourceName || detected.format,
         sheetSeverity,
-        dataNotes: [],
+        dataNotes,
         raw,
       };
       const dupKey = `${hostname.toUpperCase()}|${findingId}|${title}|${cves.join(",")}`;
@@ -92,7 +123,7 @@ export function normalizeTables(tables: ParsedTable[], sourceName: string): Pars
     }
   }
 
-  return { format: detected.format, mapping, rows, errors, duplicateKeys };
+  return { format, mapping, rows, errors, duplicateKeys };
 }
 
 export function fingerprintText(parts: string[]): string {

@@ -42,5 +42,6 @@ export function routeDevice(hostname: string, operatingSystem: string): RoutingR
     return { deviceType: "Workstation", team: "Endpoint", notes };
   }
 
+  notes.push("OS not recognised - assign a team manually");
   return { deviceType: "Unknown", team: "Unassigned", notes };
 }

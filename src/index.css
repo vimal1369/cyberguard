@@ -2,9 +2,11 @@
 
 :root {
   color-scheme: light;
+  --primary: oklch(0.42 0.17 25);
   font-family: "Segoe UI", system-ui, sans-serif;
-  background: #f4f1ea;
-  color: #1c1917;
+  background: #fafafa;
+  color: #18181b;
+  font-variant-numeric: tabular-nums;
 }
 
 body {
@@ -13,7 +15,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #0f766e;
+  outline: 3px solid oklch(0.42 0.17 25);
   outline-offset: 2px;
 }
 
@@ -21,12 +23,24 @@ body {
   position: absolute;
   left: 0.75rem;
   top: -3rem;
-  background: #0f766e;
+  background: oklch(0.42 0.17 25);
   color: white;
   padding: 0.5rem 0.75rem;
   z-index: 50;
+  border-radius: 8px;
 }
 
 .skip-link:focus {
   top: 0.75rem;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+  .skip-link {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+  }
 }

@@ -52,15 +52,12 @@ export function slaDaysFor(severity: Severity, zeroDay: boolean): number {
 }
 
 export function addCalendarDays(isoStart: string, days: number): string {
-  const d = new Date(isoStart);
-  if (Number.isNaN(d.getTime())) {
-    const fallback = new Date();
-    fallback.setDate(fallback.getDate() + days);
-    return fallback.toISOString();
-  }
-  const copy = new Date(d.getTime());
-  copy.setUTCDate(copy.getUTCDate() + days);
-  return copy.toISOString();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(isoStart) ? `${isoStart}T00:00:00` : isoStart;
+  const d = new Date(dateOnly);
+  const source = Number.isNaN(d.getTime()) ? new Date() : d;
+  const copy = new Date(source.getFullYear(), source.getMonth(), source.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${copy.getFullYear()}-${pad(copy.getMonth() + 1)}-${pad(copy.getDate())}`;
 }
 
 export function priorityLabel(priority: Priority): string {

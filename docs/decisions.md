@@ -17,7 +17,8 @@ This repository is a React + TypeScript + Vite code app that can be initialized 
 | Excel Online (Business) adapter | Scaffolded; not claimed working until connector consent is tested |
 | Office 365 Users identity | Scaffolded; local identity used when Power Apps host is absent |
 | SharePoint site membership check | Scaffolded; returns an actionable error when not connected |
-| Phase 2 ServiceNow / reminders / monthly flow | Feature-flagged, not implemented |
+| On-demand scanner sync and manual ticketing | Implemented behind the integration API; live vendors unverified |
+| Phase 2 reminders / monthly flow | Out of scope |
 | Phase 3 Defender / Dataverse / Power BI | Feature-flagged, not implemented |
 
 ## Grouped finding keys

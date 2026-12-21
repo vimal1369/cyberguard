@@ -57,10 +57,8 @@ function sample(over: Partial<Finding> = {}): Finding {
 }
 
 describe("remediation status", () => {
-  it("AT-10 rejects Allowed without reason and control", () => {
-    expect(() => allowRisk(sample(), actor, { businessReason: "", compensatingControl: "firewall" })).toThrow(
-      ValidationError,
-    );
+  it("AT-10 rejects Allowed without a reason", () => {
+    expect(() => allowRisk(sample(), actor, { businessReason: "", compensatingControl: "" })).toThrow(ValidationError);
   });
 
   it("AT-11 reopen clears mitigation fields", () => {

@@ -46,21 +46,30 @@ export function extractCves(text: string): string[] {
   return [...new Set(matches)];
 }
 
-export function parseDate(value: string | null | undefined): string | null {
+export function toDateOnly(value: string | null | undefined): string | null {
   if (!value || !value.trim()) return null;
   const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   const iso = Date.parse(trimmed);
-  if (Number.isFinite(iso)) return new Date(iso).toISOString();
+  if (Number.isFinite(iso)) {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
   const m = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
   if (m) {
     const day = Number(m[1]);
     const month = Number(m[2]);
     const year = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return new Date(Date.UTC(year, month - 1, day)).toISOString();
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     }
   }
   return null;
+}
+
+export function parseDate(value: string | null | undefined): string | null {
+  return toDateOnly(value);
 }
 
 export function productFamily(product: string): string {
@@ -80,9 +89,28 @@ export function scanMonthFromDate(iso: string | null, fallback = new Date()): st
 
 export function formatDisplayDate(iso: string): string {
   if (!iso) return "";
-  const d = new Date(iso);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso;
+  const d = new Date(dateOnly);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+}
+
+export function formatDisplayTimestamp(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const date = formatDisplayDate(iso);
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+  return `${date}, ${time}`;
+}
+
+export function isMacHostname(value: string): boolean {
+  return /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(value.trim());
+}
+
+export function installedProductFromEvidence(evidence: string): string {
+  const match = evidence.match(/vulnerable software installed:\s*(.+)/i);
+  return match?.[1]?.trim() ?? "";
 }
 
 export function timestampWithOffset(date = new Date()): string {

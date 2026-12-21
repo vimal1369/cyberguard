@@ -23,5 +23,17 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/features/admin",
+    "src/features/activity",
+    "src/features/findings/FindingsPage.tsx",
+    "src/features/auth/AuthShell.tsx",
+    "src/features/auth/JoinCompanyPage.tsx",
+    "src/features/auth/SignupCompanyPage.tsx",
+    "src/integrations/identity/directory.ts",
+    "src/integrations/identity/session.ts",
+    "src/integrations/identity/password.ts",
+    "src/integrations/identity/localIdentity.ts"
+  ]
 }

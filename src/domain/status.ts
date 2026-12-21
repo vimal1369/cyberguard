@@ -2,6 +2,7 @@ import { allowPayloadSchema } from "./schemas";
 import type { AllowPayload, Finding, UserIdentity } from "./models";
 import { ValidationError } from "./models";
 import { addCalendarDays, priorityFor, slaDaysFor } from "./severity";
+import { calendarDate, todayDate } from "./sla";
 import { timestampWithOffset } from "./normalize";
 
 function touch(finding: Finding): Finding {
@@ -13,7 +14,7 @@ export function mitigate(finding: Finding, actor: UserIdentity, at = new Date())
   return touch({
     ...finding,
     Status: "Mitigated",
-    MitigatedDate: ts.slice(0, 10),
+    MitigatedDate: calendarDate(ts),
     MitigatedBy: actor.displayName,
     MitigatedAt: ts,
     MitigatedByEmail: actor.email,
@@ -25,7 +26,7 @@ export function markScannerVerified(finding: Finding, at = new Date()): Finding 
   return touch({
     ...finding,
     Status: "Mitigated",
-    MitigatedDate: ts.slice(0, 10),
+    MitigatedDate: calendarDate(ts),
     MitigatedBy: "Scanner verified",
     MitigatedAt: ts,
     MitigatedByEmail: "",
@@ -37,12 +38,14 @@ export function allowRisk(finding: Finding, actor: UserIdentity, payload: AllowP
   if (!parsed.success) {
     throw new ValidationError(parsed.error.issues[0]?.message ?? "Allow validation failed.");
   }
-  const reason = `${parsed.data.businessReason.trim()} | Compensating control: ${parsed.data.compensatingControl.trim()}`;
+  const reason = parsed.data.compensatingControl.trim()
+    ? `${parsed.data.businessReason.trim()} | Compensating control: ${parsed.data.compensatingControl.trim()}`
+    : parsed.data.businessReason.trim();
   const ts = timestampWithOffset(at);
   return touch({
     ...finding,
     Status: "Allowed",
-    AllowedDate: ts.slice(0, 10),
+    AllowedDate: calendarDate(ts),
     AllowedBy: actor.displayName,
     AllowedAt: ts,
     AllowedByEmail: actor.email,
@@ -68,7 +71,7 @@ export function reopen(finding: Finding, lastSeenIso: string): Finding {
 }
 
 export function flagZeroDay(finding: Finding, at = new Date()): Finding {
-  const start = at.toISOString();
+  const start = todayDate(at);
   return touch({
     ...finding,
     ZeroDay: "Yes",
@@ -79,7 +82,7 @@ export function flagZeroDay(finding: Finding, at = new Date()): Finding {
 
 export function unflagZeroDay(finding: Finding): Finding {
   const zeroDay = false;
-  const start = finding.ReportedDate || new Date().toISOString();
+  const start = finding.ReportedDate || todayDate();
   return touch({
     ...finding,
     ZeroDay: "No",

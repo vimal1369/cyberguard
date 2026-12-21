@@ -32,6 +32,7 @@ export const ACTIVITY_ACTIONS = [
   "Reopened",
   "Flagged zero-day",
   "Zero-day flag removed",
+  "Created ticket",
 ] as const;
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
 
@@ -61,7 +62,9 @@ export const DEVICE_FINDING_LIMIT = 5_000;
 export const PAGE_SIZE = 500;
 export const MAX_PAGES = 40;
 export const MAX_TRACKER_ROWS = PAGE_SIZE * MAX_PAGES;
-export const MAX_UPLOAD_BYTES = 60 * 1024 * 1024;
+export const MAX_CSV_UPLOAD_BYTES = 60 * 1024 * 1024;
+export const MAX_EXCEL_UPLOAD_BYTES = 150 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = MAX_EXCEL_UPLOAD_BYTES;
 
 export interface Finding {
   FindingKey: string;
@@ -154,6 +157,7 @@ export interface NormalizedScanRow {
   cvss: number | null;
   exploitAvailable: boolean | null;
   vendorFixAvailable: boolean | null;
+  scannerFixed: boolean;
   cves: string[];
   solution: string;
   referenceLink: string;
@@ -179,9 +183,19 @@ export interface ImportPreviewBuckets {
   new: Finding[];
   reopened: Finding[];
   scannerVerified: Finding[];
+  seenAgain: Finding[];
   unchanged: Finding[];
   potentiallyMissing: Finding[];
+  newZeroDays: Finding[];
   errors: ImportError[];
+}
+
+export interface ImportCommitResult {
+  findings: Finding[];
+  added: number;
+  updated: number;
+  skipped: number;
+  appliedKeys: string[];
 }
 
 export interface ImportError {
@@ -204,13 +218,16 @@ export interface ImportPreview {
 
 export interface AllowPayload {
   businessReason: string;
-  compensatingControl: string;
+  compensatingControl?: string;
 }
 
 export class ConflictError extends Error {
   readonly name = "ConflictError";
   readonly findingKey: string;
-  constructor(findingKey: string, message = "This item changed since it was loaded. Refresh and retry.") {
+  constructor(
+    findingKey: string,
+    message = "Someone else updated this vulnerability. The latest data is loaded.",
+  ) {
     super(message);
     this.findingKey = findingKey;
   }
