@@ -97,7 +97,7 @@ export class IntegrationClient {
     if (graphConfigured() && this.identity.getAccessToken) {
       headers.set("X-Graph-Token", await this.identity.getAccessToken());
     }
-    const base = import.meta.env.VITE_API_BASE || cyberguardConfig.apiBaseUrl || "/api";
+    const base = cyberguardConfig.apiBaseUrl || "/api";
     let response: Response;
     try {
       response = await fetch(`${base}${path}`, { ...init, headers });

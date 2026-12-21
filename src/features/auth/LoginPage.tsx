@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { useAuth } from "@/app/AuthContext";
 import { graphConfigured } from "@/config/cyberguard.config";

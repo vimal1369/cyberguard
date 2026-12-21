@@ -1,9 +1,14 @@
-import { NavLink, Outlet } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "@/app/AuthContext";
 
-export function Layout() {
+export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
@@ -22,19 +27,12 @@ export function Layout() {
               </span>
             </div>
             <nav aria-label="Primary" className="flex gap-3 text-sm">
-              <NavLink
-                to="/"
-                end
-                className={({ isActive }) => (isActive ? "text-white" : "text-zinc-300 hover:text-white")}
-              >
+              <Link href="/" className={pathname === "/" ? "text-white" : "text-zinc-300 hover:text-white"}>
                 Vulnerability report
-              </NavLink>
-              <NavLink
-                to="/mitigated"
-                className={({ isActive }) => (isActive ? "text-white" : "text-zinc-300 hover:text-white")}
-              >
+              </Link>
+              <Link href="/mitigated" className={pathname === "/mitigated" ? "text-white" : "text-zinc-300 hover:text-white"}>
                 Mitigated vulnerabilities
-              </NavLink>
+              </Link>
             </nav>
           </div>
           {user ? (
@@ -54,9 +52,7 @@ export function Layout() {
           ) : null}
         </div>
       </header>
-      <main className="mx-auto max-w-[1500px] px-4 py-6">
-        <Outlet />
-      </main>
+      <main className="mx-auto max-w-[1500px] px-4 py-6">{children}</main>
     </div>
   );
 }

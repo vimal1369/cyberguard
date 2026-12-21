@@ -1,14 +1,9 @@
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import type { HistoryStore } from "./history";
 import type { FindingEvent, NoteJob, TicketLink, TicketRequest } from "./types";
 
 export async function createPostgresStore(databaseUrl: string): Promise<HistoryStore> {
   const pg = await import("pg");
   const pool = new pg.Pool({ connectionString: databaseUrl });
-  const migration = await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "../db/migrations/001_history.sql"), "utf8");
-  await pool.query(migration);
   return {
     async addEvent(event) {
       await pool.query(

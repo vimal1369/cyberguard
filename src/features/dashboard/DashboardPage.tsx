@@ -1,5 +1,7 @@
+"use client";
+
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FileOutput, Import, RefreshCw, Server, Monitor, Laptop, Layers } from "lucide-react";
 import { useAppServices } from "@/app/services";
@@ -285,7 +287,7 @@ export function DashboardPage() {
               {sla.mitigated} mitigated · {sla.percent}% within SLA
             </p>
           </div>
-          <Link className="text-sm text-rose-800 underline" to="/mitigated">
+          <Link className="text-sm text-rose-800 underline" href="/mitigated">
             View mitigated
           </Link>
         </div>

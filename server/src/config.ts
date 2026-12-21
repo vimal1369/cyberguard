@@ -36,7 +36,8 @@ function list(value: string | undefined): string[] {
 
 export function configFromEnv(env: Record<string, string | undefined>): ServerConfig {
   return {
-    allowLocalAuth: env.CYBERGUARD_ALLOW_LOCAL_AUTH !== "0",
+    allowLocalAuth:
+      env.NODE_ENV === "production" ? env.CYBERGUARD_ALLOW_LOCAL_AUTH === "1" : env.CYBERGUARD_ALLOW_LOCAL_AUTH !== "0",
     tenantId: env.CYBERGUARD_TENANT_ID ?? "",
     clientId: env.CYBERGUARD_API_CLIENT_ID ?? "",
     audience: env.CYBERGUARD_API_AUDIENCE ?? env.CYBERGUARD_API_CLIENT_ID ?? "",

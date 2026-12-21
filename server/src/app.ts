@@ -1,7 +1,7 @@
 import { actorFromAuthorization, assertWorkbookAccess, AuthFailure, Forbidden, requireEngineer, requireScanOwner } from "./auth";
 import { configFromEnv, workbookScope, type ServerConfig } from "./config";
 import { MemoryHistoryStore, newEvent, type HistoryStore } from "./history";
-import { listNessusRuns, probeScannerConnections, pullScanner } from "./scanners";
+import { IncompletePull, listNessusRuns, probeScannerConnections, pullScanner } from "./scanners";
 import { applySecrets, loadKeyVaultSecrets } from "./secrets";
 import { createTrackedTicket, probeTicketConnections, queueFindingNote } from "./tickets";
 import { SCANNER_SOURCES, TICKET_PROVIDERS, type ScannerSource, type TicketProvider } from "./types";
@@ -28,6 +28,12 @@ export async function handleApi(request: Request, deps: AppDeps): Promise<Respon
     if (request.method === "GET" && path === "/health") return json({ ok: true });
     const actor = await actorFromAuthorization(request.headers.get("authorization"), deps.config, deps.fetchImpl ?? fetch);
     const scope = workbookScope(deps.config, request.headers.get("x-workbook-id") ?? undefined);
+    if (process.env.NODE_ENV === "production" && !deps.config.allowLocalAuth) {
+      if (!deps.config.tenantId) throw new AuthFailure("Sign in required.");
+      if (!scope.workbookId || scope.workbookId === "local-workbook") {
+        throw new Forbidden("Configure the production workbook before using the integration API.");
+      }
+    }
     const writeRequired = request.method === "POST" && path === "/tickets";
     await assertWorkbookAccess(request.headers.get("x-graph-token"), scope.workbookId, deps.fetchImpl ?? fetch, writeRequired);
 
@@ -46,7 +52,10 @@ export async function handleApi(request: Request, deps: AppDeps): Promise<Respon
       requireScanOwner(actor);
       const body = (await request.json()) as { scanner?: string; scanId?: string };
       if (!SCANNER_SOURCES.includes(body.scanner as ScannerSource)) return json({ error: "Choose Tenable VM, CrowdStrike Spotlight, or Nessus." }, 400);
-      const pulled = await pullScanner(body.scanner as ScannerSource, deps.config, body.scanId, deps.fetchImpl ?? fetch);
+      const pulled = await withTimeout(
+        pullScanner(body.scanner as ScannerSource, deps.config, body.scanId, deps.fetchImpl ?? fetch),
+        Number(process.env.CYBERGUARD_SYNC_TIMEOUT_MS ?? 55_000),
+      );
       return json(pulled);
     }
     if (request.method === "GET" && path === "/history") {
@@ -167,6 +176,20 @@ export async function handleApi(request: Request, deps: AppDeps): Promise<Respon
   } catch (error) {
     if (error instanceof AuthFailure || error instanceof Forbidden) return json({ error: error.message }, error.status);
     return json({ error: error instanceof Error ? error.message : "The request failed." }, 400);
+  }
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new IncompletePull("The scanner pull did not finish in time. No changes were applied.")), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

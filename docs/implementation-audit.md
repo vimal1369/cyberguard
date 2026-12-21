@@ -14,6 +14,7 @@ Scanner and ticket vendor sandboxes were also unavailable. The integration API, 
 | Local workbook without sample data | Used when Microsoft 365 is not configured |
 | Delegated Graph workbook adapter | Implemented; unverified against the live site |
 | Excel upload 150 MB / CSV 60 MB | Implemented |
+| Next.js App Router UI and same-origin API | Implemented on the `nextjs-migration` branch |
 | Entra-protected integration API | Implemented; local Bearer auth used when tenant IDs are empty |
 | Azure Key Vault secret load | Implemented; unused until `KEY_VAULT_URL` is set |
 | PostgreSQL finding history and ticket outbox | Implemented; in-memory store used when `DATABASE_URL` is empty |
@@ -26,7 +27,8 @@ Scanner and ticket vendor sandboxes were also unavailable. The integration API, 
 
 ## Gaps
 
-- Confirm tenant DLP allows the Function App outbound calls to each vendor.
-- Confirm Nessus edition, network path from the Function App, and API key permissions.
+- Confirm tenant DLP allows the Next.js host outbound calls to each vendor.
+- Confirm Nessus edition, network path from the Next.js host, and API key permissions.
+- Confirm Tenable exports finish within the host request limit.
 - Confirm each ticket provider's sandbox can create a ticket and an internal note.
 - Confirm Entra app roles or the configured scan-owner / engineer email lists in the target tenant.

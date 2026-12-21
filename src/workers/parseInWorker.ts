@@ -10,7 +10,7 @@ export async function parseFileInWorker(
     return parseWorkbookArrayBuffer(buffer, file.name, onProgress);
   }
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./parseWorker.ts", import.meta.url), { type: "module" });
+    const worker = new Worker("/parseWorker.js", { type: "module" });
     worker.onmessage = (event: MessageEvent<{ type: string; tables?: ParsedTable[]; rowsRead?: number; message?: string }>) => {
       if (event.data.type === "progress") onProgress?.(event.data.rowsRead ?? 0);
       if (event.data.type === "done") {

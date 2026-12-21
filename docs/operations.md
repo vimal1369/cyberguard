@@ -9,23 +9,25 @@ npm test
 npm run dev
 ```
 
-`npm run dev` starts the Vite app and the local integration API on `http://127.0.0.1:8787`. Open the printed Vite URL. Import a `.csv` / `.xlsx` / `.xls` file of at most 150 MB for Excel and 60 MB for CSV, or use **Sync from scanner** after the API is configured. Files stay in the browser. Vendor credentials stay on the API server.
+`npm run dev` starts the Next.js app and the same-origin integration API. Open the printed URL, usually `http://localhost:3000`. Import a `.csv` / `.xlsx` / `.xls` file of at most 150 MB for Excel and 60 MB for CSV, or use **Sync from scanner** after the API is configured. Files stay in the browser. Vendor credentials stay on the server.
 
-If `clientId` and `tenantId` in `src/config/cyberguard.config.ts` are empty, sign-in uses a local engineer session. The local API accepts `Authorization: Bearer local` while `CYBERGUARD_ALLOW_LOCAL_AUTH` is not `0`.
+If `clientId` and `tenantId` in `src/config/cyberguard.config.ts` are empty, sign-in uses a local engineer session. The local API accepts `Authorization: Bearer local` while `CYBERGUARD_ALLOW_LOCAL_AUTH` is not `0`. `next start` runs as production, so local sign-in there needs `CYBERGUARD_ALLOW_LOCAL_AUTH=1`.
 
 ## Integration API
 
-The Azure Functions app in `server/` holds vendor calls, Key Vault secrets, and the PostgreSQL history store.
+The Next.js Node.js route in `app/api/[[...path]]/route.ts` holds vendor calls, optional Key Vault secrets, and the PostgreSQL history store.
 
 1. Register an Entra API app and set `CYBERGUARD_TENANT_ID`, `CYBERGUARD_API_CLIENT_ID`, and `CYBERGUARD_API_AUDIENCE`.
-2. Set `CYBERGUARD_ALLOW_LOCAL_AUTH=0` outside local development.
+2. Set `CYBERGUARD_ALLOW_LOCAL_AUTH=0` outside local development. Production also requires a configured workbook ID, not `local-workbook`.
 3. List scan-owner and engineer emails in `CYBERGUARD_SCAN_OWNER_EMAILS` and `CYBERGUARD_ENGINEER_EMAILS`.
-4. Put vendor secrets in Azure Key Vault (`TENABLE-ACCESS-KEY`, `TENABLE-SECRET-KEY`, `CROWDSTRIKE-CLIENT-ID`, `CROWDSTRIKE-CLIENT-SECRET`, `NESSUS-ACCESS-KEY`, `NESSUS-SECRET-KEY`, `SERVICENOW-PASSWORD`, `FRESHSERVICE-API-KEY`, `SERVAL-TOKEN`) and set `KEY_VAULT_URL`.
+4. Put vendor secrets in Azure Key Vault (`TENABLE-ACCESS-KEY`, `TENABLE-SECRET-KEY`, `CROWDSTRIKE-CLIENT-ID`, `CROWDSTRIKE-CLIENT-SECRET`, `NESSUS-ACCESS-KEY`, `NESSUS-SECRET-KEY`, `SERVICENOW-PASSWORD`, `FRESHSERVICE-API-KEY`, `SERVAL-TOKEN`) and set `KEY_VAULT_URL` when the host can use managed identity. Otherwise set the same secrets as server environment variables.
 5. Set non-secret destinations on the server: Nessus URL and edition, CrowdStrike base URL, ServiceNow instance, Freshservice domain, Serval team ID.
-6. Set `DATABASE_URL` to PostgreSQL. The API applies `server/db/migrations/001_history.sql` on startup.
-7. Point the SPA at the API with `VITE_API_BASE` and, when using Entra, `apiScope` in `src/config/cyberguard.config.ts`.
+6. Set `DATABASE_URL` to PostgreSQL and run `npm run migrate` before serving traffic. The API does not apply `server/db/migrations/001_history.sql` on each cold start.
+7. Keep the browser on same-origin `/api`. When using Entra, set `apiScope` in `src/config/cyberguard.config.ts`.
 
 Workbook reads and writes stay on the signed-in user's Microsoft Graph connection. The API checks that token before serving tenant workbook requests, and it checks tracker write access before ticket creation.
+
+Scanner pulls stop at `CYBERGUARD_SYNC_TIMEOUT_MS` (default 55 seconds) and at the host request limit. A timed-out or partial pull is not applied. The Next.js route currently allows 60 seconds. Raise both limits only if the host supports a longer request. Private Nessus instances must be reachable from the Next.js server; if they are not, Sync stays disabled and file import remains available.
 
 ## Scanner sync
 
@@ -69,8 +71,8 @@ If a ticket was created but the tracker was not updated, retry **Create ticket**
 
 ## Rollback of this app
 
-Redeploy the previous Power Apps code-app build (`pa app push` of the last known-good `dist`). Workbook data is independent of the app bundle.
+Redeploy the previous Next.js build. Workbook data is independent of the app bundle.
 
 ## Unverified tenant connections
 
-Live SharePoint, Entra, Tenable, CrowdStrike, Nessus, ServiceNow, Freshservice, Serval, Key Vault, and PostgreSQL were not available in this workspace. Local tests cover auth denial, disabled connections, incomplete pulls, ticket adapters with mocked providers, retry-safe linking, and history backfill. Each live connection still needs a test tenant or instance check before production use.
+Live SharePoint, Entra, Tenable, CrowdStrike, Nessus, ServiceNow, Freshservice, Serval, Key Vault, and PostgreSQL were not available in this workspace. Local tests cover auth denial, disabled connections, incomplete pulls, ticket adapters with mocked providers, retry-safe linking, and history backfill. Each live connection still needs a test tenant or instance check before production use. Confirm that the Next.js host can finish Tenable exports within its request limit and can reach any private Nessus instance.

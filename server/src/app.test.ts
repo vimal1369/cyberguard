@@ -68,6 +68,27 @@ describe("integration API", () => {
     expect(body.tickets.every((item) => !item.enabled)).toBe(true);
   });
 
+  it("does not apply a scanner pull that exceeds the host time limit", async () => {
+    const previous = process.env.CYBERGUARD_SYNC_TIMEOUT_MS;
+    process.env.CYBERGUARD_SYNC_TIMEOUT_MS = "20";
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/oauth2/token")) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return Response.json({ access_token: "tok" });
+      }
+      return Response.json({ resources: [], meta: { pagination: {} } });
+    };
+    try {
+      const response = await handleApi(request("/scanners/sync", { method: "POST", body: JSON.stringify({ scanner: "crowdstrike" }) }), deps({}, fetchImpl));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: expect.stringMatching(/did not finish in time/i) });
+    } finally {
+      if (previous === undefined) delete process.env.CYBERGUARD_SYNC_TIMEOUT_MS;
+      else process.env.CYBERGUARD_SYNC_TIMEOUT_MS = previous;
+    }
+  });
+
   it("does not apply a partial CrowdStrike pull", async () => {
     let page = 0;
     const fetchImpl: typeof fetch = async (input) => {

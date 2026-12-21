@@ -10,7 +10,7 @@ npm test
 npm run dev
 ```
 
-`npm run dev` starts the Vite app and the local integration API. If `clientId` and `tenantId` in `src/config/cyberguard.config.ts` are empty, sign-in uses a local engineer session and a browser workbook with **no sample data**. Import a scanner file, or sync from a configured scanner, to populate the tracker.
+`npm run dev` starts the Next.js app and the same-origin integration API. If `clientId` and `tenantId` in `src/config/cyberguard.config.ts` are empty, sign-in uses a local engineer session and a browser workbook with **no sample data**. Import a scanner file, or sync from a configured scanner, to populate the tracker.
 
 Scanner files stay in the browser. Excel (`.xlsx`, `.xls`) uploads may be up to **150 MB**. CSV uploads may be up to **60 MB**. Vendor credentials stay on the API server.
 
@@ -21,7 +21,7 @@ Scanner files stay in the browser. Excel (`.xlsx`, `.xls`) uploads may be up to 
 3. Give engineers Edit access to the SharePoint site that holds `CyberGuard_Data.xlsx`.
 4. Excel Online (Business) is not supported for Power Apps code apps, so this build uses delegated Microsoft Graph against the same workbook.
 
-On-demand scanner sync and manual ticket creation use the integration API in `server/`. Reminders, scheduled sync, and Phase 3 (Defender) stay out of scope.
+On-demand scanner sync and manual ticket creation use the same-origin Next.js API. Apply `npm run migrate` when `DATABASE_URL` is set. Reminders, scheduled sync, and Phase 3 (Defender) stay out of scope.
 
 ## Tests
 
