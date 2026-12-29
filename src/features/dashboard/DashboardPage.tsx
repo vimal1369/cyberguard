@@ -72,7 +72,7 @@ function TeamCard({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-[8px] border bg-white p-4 text-left ${active ? "border-rose-500 ring-2 ring-rose-200" : "border-zinc-200"}`}
+      className={`rounded-[8px] border bg-white p-4 text-left transition hover:border-rose-300 ${active ? "border-rose-500 ring-2 ring-rose-200" : "border-zinc-200"}`}
     >
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-2 text-sm text-zinc-600">
@@ -200,7 +200,7 @@ export function DashboardPage() {
         <h2 className="text-lg font-semibold">Couldn't load data from CyberGuard data</h2>
         <button
           type="button"
-          className="mt-4 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-2 text-white"
+          className="mt-4 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-2 text-white hover:brightness-110"
           onClick={() => void findings.refetch()}
         >
           Retry
@@ -221,13 +221,13 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm" onClick={() => setImportOpen(true)}>
+          <button type="button" className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm hover:border-zinc-400 hover:bg-zinc-50" onClick={() => setImportOpen(true)}>
             <Import className="h-4 w-4" aria-hidden />
             Import scan
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm"
+            className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm hover:border-zinc-400 hover:bg-zinc-50"
             onClick={() => {
               void findings.refetch();
               void activity.refetch();
@@ -237,19 +237,19 @@ export function DashboardPage() {
             <RefreshCw className={`h-4 w-4 ${findings.isFetching ? "animate-spin" : ""}`} aria-hidden />
             Refresh
           </button>
-          <button type="button" className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm" onClick={() => void onExport()}>
+          <button type="button" className="inline-flex items-center gap-2 rounded-[8px] border px-3 py-2 text-sm hover:border-zinc-400 hover:bg-zinc-50" onClick={() => void onExport()}>
             <FileOutput className="h-4 w-4" aria-hidden />
             {exporting ? "Preparing report…" : "Export report"}
           </button>
           {rows.length > PAGE_SIZE ? (
             <div className="flex items-center gap-2 text-sm">
-              <button type="button" aria-label="Previous rows" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+              <button type="button" className="rounded-[8px] px-2 py-1 hover:bg-zinc-100 disabled:opacity-40" aria-label="Previous rows" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                 ←
               </button>
               <span>
                 Rows {page * PAGE_SIZE + 1}–{Math.min(rows.length, (page + 1) * PAGE_SIZE)}
               </span>
-              <button type="button" aria-label="Next rows" disabled={page + 1 >= pageCount} onClick={() => setPage((p) => p + 1)}>
+              <button type="button" className="rounded-[8px] px-2 py-1 hover:bg-zinc-100 disabled:opacity-40" aria-label="Next rows" disabled={page + 1 >= pageCount} onClick={() => setPage((p) => p + 1)}>
                 →
               </button>
             </div>
@@ -287,7 +287,7 @@ export function DashboardPage() {
               {sla.mitigated} mitigated · {sla.percent}% within SLA
             </p>
           </div>
-          <Link className="text-sm text-rose-800 underline" href="/mitigated">
+          <Link className="rounded-[8px] px-2 py-1 text-sm text-rose-800 underline hover:bg-rose-50 hover:text-rose-950" href="/mitigated">
             View mitigated
           </Link>
         </div>
@@ -303,7 +303,7 @@ export function DashboardPage() {
                 const chip = versionChip(finding);
                 return (
                   <li key={finding.FindingKey}>
-                    <button type="button" className="w-full text-left" onClick={() => setSelected(finding)}>
+                    <button type="button" className="w-full rounded-[8px] p-2 text-left hover:bg-zinc-50" onClick={() => setSelected(finding)}>
                       <div className="flex justify-between gap-2 text-sm">
                         <span>
                           {index + 1}. {finding.Title}
@@ -355,7 +355,7 @@ export function DashboardPage() {
         <section id="vulnerabilities" className="rounded-[8px] border border-zinc-200 bg-white p-4">
           <h2 className="font-semibold">Vulnerabilities</h2>
           <input
-            className="mt-3 w-full rounded-[8px] border p-2 text-sm"
+            className="mt-3 w-full rounded-[8px] border p-2 text-sm hover:border-zinc-400"
             placeholder="Product, CVE, host, IP…"
             aria-label="Product, CVE, host, IP…"
             value={search}
@@ -378,7 +378,7 @@ export function DashboardPage() {
                 <button
                   key={chip}
                   type="button"
-                  className={`rounded-full px-3 py-1 text-xs ${status === chip ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}
+                  className={`rounded-full px-3 py-1 text-xs ${status === chip ? "bg-zinc-900 text-white hover:bg-zinc-800" : "bg-zinc-100 hover:bg-zinc-200"}`}
                   onClick={() => {
                     setStatus(chip);
                     setVisible(40);
@@ -389,7 +389,7 @@ export function DashboardPage() {
               );
             })}
             {team !== "all" ? (
-              <button type="button" className="rounded-full bg-rose-100 px-3 py-1 text-xs" onClick={() => setTeam("all")}>
+              <button type="button" className="rounded-full bg-rose-100 px-3 py-1 text-xs hover:bg-rose-200" onClick={() => setTeam("all")}>
                 {team} ×
               </button>
             ) : null}
@@ -399,7 +399,7 @@ export function DashboardPage() {
               <button
                 key={chip}
                 type="button"
-                className={`rounded-full px-3 py-1 text-xs ${severity === chip ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}
+                className={`rounded-full px-3 py-1 text-xs ${severity === chip ? "bg-zinc-900 text-white hover:bg-zinc-800" : "bg-zinc-100 hover:bg-zinc-200"}`}
                 onClick={() => {
                   setSeverity(chip);
                   setVisible(40);
@@ -411,7 +411,7 @@ export function DashboardPage() {
             {unratedPresent ? (
               <button
                 type="button"
-                className={`rounded-full px-3 py-1 text-xs ${severity === "Unrated" ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}
+                className={`rounded-full px-3 py-1 text-xs ${severity === "Unrated" ? "bg-zinc-900 text-white hover:bg-zinc-800" : "bg-zinc-100 hover:bg-zinc-200"}`}
                 onClick={() => {
                   setSeverity("Unrated");
                   setVisible(40);
@@ -440,7 +440,7 @@ export function DashboardPage() {
                         <li key={finding.FindingKey}>
                           <button
                             type="button"
-                            className="flex w-full gap-3 border-b border-zinc-100 py-3 text-left"
+                            className="flex w-full gap-3 border-b border-zinc-100 py-3 text-left hover:bg-zinc-50"
                             onClick={() => setSelected(finding)}
                           >
                             <span
@@ -491,7 +491,7 @@ export function DashboardPage() {
           </div>
           {filtered.length > visible ? (
             <div className="mt-3 flex items-center gap-3 text-sm">
-              <button type="button" className="rounded-[8px] border px-3 py-1" onClick={() => setVisible((n) => n + 40)}>
+              <button type="button" className="rounded-[8px] border px-3 py-1 hover:border-zinc-400 hover:bg-zinc-50" onClick={() => setVisible((n) => n + 40)}>
                 Show more
               </button>
               <span>

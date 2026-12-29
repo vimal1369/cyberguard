@@ -215,7 +215,7 @@ export function FindingDetail({
               {deviceCount(current) > 1 ? `${deviceCount(current)} devices` : current.Hostname}
             </p>
           </div>
-          <button type="button" className="rounded-[8px] border px-2 py-1 text-sm" onClick={onClose}>
+          <button type="button" className="rounded-[8px] border px-2 py-1 text-sm hover:border-zinc-400 hover:bg-white" onClick={onClose}>
             Close
           </button>
         </div>
@@ -250,7 +250,7 @@ export function FindingDetail({
           <p className="mt-2 text-sm">{guidance.noPublicDownload}</p>
         ) : guidance.downloadUrl ? (
           <a
-            className="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-2 text-sm text-white"
+            className="mt-3 inline-flex items-center gap-2 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-2 text-sm text-white hover:brightness-110"
             href={guidance.downloadUrl}
             target="_blank"
             rel="noreferrer"
@@ -269,7 +269,7 @@ export function FindingDetail({
             type="button"
             role="tab"
             aria-selected={tab === name}
-            className={`rounded-[8px] px-3 py-1 text-sm ${tab === name ? "bg-zinc-900 text-white" : "border"}`}
+            className={`rounded-[8px] px-3 py-1 text-sm ${tab === name ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border hover:border-zinc-400 hover:bg-zinc-50"}`}
             onClick={() => setTab(name)}
           >
             {name === "CVEs" ? `CVEs (${cves.length})` : name === "Devices" ? `Devices (${deviceCount(current)})` : name}
@@ -293,7 +293,7 @@ export function FindingDetail({
                   {source.kind === "download" ? <Download className="h-4 w-4" aria-hidden /> : null}
                   {source.kind === "advisory" ? <Shield className="h-4 w-4" aria-hidden /> : null}
                   {source.kind === "guide" ? <BookOpen className="h-4 w-4" aria-hidden /> : null}
-                  <a className="text-rose-800 underline" href={source.url} target="_blank" rel="noreferrer">
+                  <a className="text-rose-800 underline hover:text-rose-950" href={source.url} target="_blank" rel="noreferrer">
                     {source.label}
                   </a>{" "}
                   · {source.source}
@@ -340,7 +340,7 @@ export function FindingDetail({
               <li key={cve}>
                 {cve}{" "}
                 {cveReferenceLinks([cve], current.Product).map((url) => (
-                  <a key={url} className="ml-2 text-rose-800 underline" href={url} target="_blank" rel="noreferrer">
+                  <a key={url} className="ml-2 text-rose-800 underline hover:text-rose-950" href={url} target="_blank" rel="noreferrer">
                     {cveLinkLabel(url)}
                   </a>
                 ))}
@@ -379,7 +379,7 @@ export function FindingDetail({
             {ticketLink.data?.url ? (
               <div>
                 {ticketLink.data.provider} ·{" "}
-                <a className="text-rose-800 underline" href={ticketLink.data.url} target="_blank" rel="noreferrer">
+                <a className="text-rose-800 underline hover:text-rose-950" href={ticketLink.data.url} target="_blank" rel="noreferrer">
                   {ticketLink.data.displayNumber || current.TicketNumber}
                 </a>
               </div>
@@ -424,14 +424,14 @@ export function FindingDetail({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-1.5 text-sm text-white"
+                className="rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-1.5 text-sm text-white hover:brightness-110"
                 onClick={() => act.mutate({ apply: (row, actor) => mitigate(row, actor), action: "Marked mitigated" })}
               >
                 Mark mitigated
               </button>
               <button
                 type="button"
-                className="rounded-[8px] border px-3 py-1.5 text-sm"
+                className="rounded-[8px] border px-3 py-1.5 text-sm hover:border-zinc-400 hover:bg-zinc-50"
                 onClick={() => {
                   const flagging = current.ZeroDay !== "Yes";
                   const ok = window.confirm(
@@ -458,7 +458,7 @@ export function FindingDetail({
                 <label className="mt-2 block text-sm">
                   Ticketing tool
                   <select
-                    className="mt-1 w-full rounded-[8px] border p-2"
+                    className="mt-1 w-full rounded-[8px] border p-2 hover:border-zinc-400"
                     value={ticketProvider}
                     onChange={(e) => {
                       setTicketProvider(e.target.value);
@@ -488,7 +488,7 @@ export function FindingDetail({
                     <p>Summary: {current.MitigationSteps || current.Title}</p>
                     <button
                       type="button"
-                      className="mt-2 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-1.5 text-sm text-white"
+                      className="mt-2 rounded-[8px] bg-[oklch(0.42_0.17_25)] px-3 py-1.5 text-sm text-white hover:brightness-110"
                       onClick={() => ticket.mutate()}
                     >
                       Create ticket
@@ -497,7 +497,7 @@ export function FindingDetail({
                 ) : (
                   <button
                     type="button"
-                    className="mt-2 rounded-[8px] border px-3 py-1.5 text-sm disabled:opacity-50"
+                    className="mt-2 rounded-[8px] border px-3 py-1.5 text-sm hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
                     disabled={!connections.data?.actor.engineer || !connections.data.tickets.find((item) => item.id === ticketProvider)?.enabled}
                     onClick={() => setReviewTicket(true)}
                   >
@@ -509,14 +509,14 @@ export function FindingDetail({
             <div className="rounded-[8px] border p-3">
               <h3 className="font-semibold">Allow (accept risk)</h3>
               <textarea
-                className="mt-2 w-full rounded-[8px] border p-2 text-sm"
+                className="mt-2 w-full rounded-[8px] border p-2 text-sm hover:border-zinc-400"
                 placeholder="Business reason and compensating control"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
               <button
                 type="button"
-                className="mt-2 rounded-[8px] border px-3 py-1.5 text-sm disabled:opacity-50"
+                className="mt-2 rounded-[8px] border px-3 py-1.5 text-sm hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
                 disabled={!reason.trim()}
                 onClick={() =>
                   act.mutate({
@@ -533,7 +533,7 @@ export function FindingDetail({
         ) : (
           <button
             type="button"
-            className="rounded-[8px] border px-3 py-1.5 text-sm"
+            className="rounded-[8px] border px-3 py-1.5 text-sm hover:border-zinc-400 hover:bg-zinc-50"
             onClick={() => {
               if (!window.confirm("It goes back to Open and its mitigated or allowed details are cleared.")) return;
               act.mutate({ apply: (row) => reopen(row, row.LastSeen), action: "Reopened" });

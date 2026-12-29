@@ -24,7 +24,7 @@ export function LoginPage() {
         ) : null}
         <button
           type="button"
-          className="mt-6 w-full rounded-[8px] bg-[oklch(0.42_0.17_25)] px-4 py-2 text-white"
+          className="mt-6 w-full rounded-[8px] bg-[oklch(0.42_0.17_25)] px-4 py-2 text-white hover:brightness-110 disabled:opacity-60"
           disabled={pending}
           onClick={() => {
             setPending(true);
