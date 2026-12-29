@@ -27,10 +27,10 @@ export function Layout({ children }: { children: ReactNode }) {
               </span>
             </div>
             <nav aria-label="Primary" className="flex gap-3 text-sm">
-              <Link href="/" className={pathname === "/" ? "text-white" : "text-zinc-300 hover:text-white"}>
+              <Link href="/" className={`rounded-[8px] px-2 py-1 ${pathname === "/" ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/10 hover:text-white"}`}>
                 Vulnerability report
               </Link>
-              <Link href="/mitigated" className={pathname === "/mitigated" ? "text-white" : "text-zinc-300 hover:text-white"}>
+              <Link href="/mitigated" className={`rounded-[8px] px-2 py-1 ${pathname === "/mitigated" ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/10 hover:text-white"}`}>
                 Mitigated vulnerabilities
               </Link>
             </nav>
@@ -45,7 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   .slice(0, 2)
                   .toUpperCase()}
               </span>
-              <button type="button" className="text-zinc-300 hover:text-white" onClick={() => void logout()}>
+              <button type="button" className="rounded-[8px] px-2 py-1 text-zinc-300 hover:bg-white/10 hover:text-white" onClick={() => void logout()}>
                 Sign out
               </button>
             </div>

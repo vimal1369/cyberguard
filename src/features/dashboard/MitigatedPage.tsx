@@ -16,7 +16,7 @@ export function MitigatedPage() {
     return (
       <div role="alert" className="rounded-[8px] border bg-white p-6">
         <h2 className="font-semibold">Couldn't load data from CyberGuard data</h2>
-        <button type="button" className="mt-3 rounded-[8px] border px-3 py-1" onClick={() => void findings.refetch()}>
+        <button type="button" className="mt-3 rounded-[8px] border px-3 py-1 hover:border-zinc-400 hover:bg-zinc-50" onClick={() => void findings.refetch()}>
           Retry
         </button>
       </div>
@@ -43,7 +43,7 @@ export function MitigatedPage() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.FindingKey} className="border-b">
+              <tr key={row.FindingKey} className="border-b hover:bg-zinc-50">
                 <td className="p-2">{row.Title}</td>
                 <td>{row.AssignedTeam}</td>
                 <td>{deviceCount(row)}</td>
