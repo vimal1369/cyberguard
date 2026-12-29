@@ -188,12 +188,12 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
           <h2 className="text-xl font-semibold">Import scan file</h2>
           <p className="text-sm text-zinc-600">Nessus, Tenable VM, CrowdStrike Spotlight or a sheet with host and vulnerability columns</p>
         </div>
-        <button type="button" className="rounded-[8px] border px-2 py-1 text-sm" onClick={onClose}>
+        <button type="button" className="rounded-[8px] border px-2 py-1 text-sm hover:border-zinc-400 hover:bg-zinc-50" onClick={onClose}>
           Close
         </button>
       </div>
       <label
-        className="mt-4 block rounded-[8px] border border-dashed border-zinc-400 p-6 text-center"
+        className="mt-4 block cursor-pointer rounded-[8px] border border-dashed border-zinc-400 p-6 text-center hover:border-rose-400 hover:bg-rose-50"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -215,7 +215,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
         <label className="mt-2 block text-sm">
           Scanner
           <select
-            className="mt-1 w-full rounded-[8px] border p-2"
+            className="mt-1 w-full rounded-[8px] border p-2 hover:border-zinc-400"
             value={scanner}
             onChange={(e) => setScanner(e.target.value as (typeof SCANNERS)[number]["id"])}
           >
@@ -229,7 +229,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
         {scanner === "nessus" ? (
           <label className="mt-2 block text-sm">
             Completed scan
-            <select className="mt-1 w-full rounded-[8px] border p-2" value={nessusRun} onChange={(e) => setNessusRun(e.target.value)}>
+            <select className="mt-1 w-full rounded-[8px] border p-2 hover:border-zinc-400" value={nessusRun} onChange={(e) => setNessusRun(e.target.value)}>
               <option value="">Choose a completed run</option>
               {(nessusRuns.data ?? []).map((run) => (
                 <option key={run.id} value={run.id}>
@@ -242,7 +242,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
         {syncDisabledReason ? <p className="mt-2 text-sm text-zinc-600">{syncDisabledReason}</p> : null}
         <button
           type="button"
-          className="mt-3 rounded-[8px] border px-3 py-1.5 text-sm disabled:opacity-50"
+          className="mt-3 rounded-[8px] border px-3 py-1.5 text-sm hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50"
           disabled={Boolean(syncDisabledReason) || syncing}
           onClick={() => void onSync()}
         >
@@ -289,7 +289,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
           <label className="block text-sm">
             Scan month
             <input
-              className="ml-2 rounded-[8px] border p-1"
+              className="ml-2 rounded-[8px] border p-1 hover:border-zinc-400"
               value={scanMonth}
               onChange={(e) => {
                 setScanMonth(e.target.value);
@@ -348,7 +348,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
               </div>
               <button
                 type="button"
-                className="mt-2 text-sm underline"
+                className="mt-2 text-sm underline hover:text-zinc-700"
                 onClick={() => {
                   stopRef.current = true;
                   setStopping(true);
@@ -362,7 +362,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded-[8px] bg-[oklch(0.42_0.17_25)] px-4 py-2 text-white disabled:bg-zinc-400"
+              className="rounded-[8px] bg-[oklch(0.42_0.17_25)] px-4 py-2 text-white hover:brightness-110 disabled:bg-zinc-400"
               disabled={commit.isPending}
               onClick={() => commit.mutate()}
             >
@@ -370,7 +370,7 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="button"
-              className="rounded-[8px] border px-4 py-2"
+              className="rounded-[8px] border px-4 py-2 hover:border-zinc-400 hover:bg-zinc-50"
               onClick={() => {
                 setPreview(null);
                 setTables(null);
@@ -390,12 +390,12 @@ export function ImportPage({ onClose }: { onClose: () => void }) {
             <div>
               <p>{result}</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" className="rounded-[8px] border px-3 py-1" onClick={onClose}>
+                <button type="button" className="rounded-[8px] border px-3 py-1 hover:border-zinc-400 hover:bg-zinc-50" onClick={onClose}>
                   Done
                 </button>
                 <button
                   type="button"
-                  className="rounded-[8px] border px-3 py-1"
+                  className="rounded-[8px] border px-3 py-1 hover:border-zinc-400 hover:bg-zinc-50"
                   onClick={() => {
                     setPreview(null);
                     setResult(null);

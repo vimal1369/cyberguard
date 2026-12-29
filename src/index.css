@@ -19,6 +19,53 @@ body {
   outline-offset: 2px;
 }
 
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"],
+select:not(:disabled),
+summary,
+label:has(input[type="file"]),
+label:has(input[type="radio"]:not(:disabled)),
+label:has(input[type="checkbox"]:not(:disabled)),
+label:has(select:not(:disabled)),
+input[type="file"],
+input[type="radio"]:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+::file-selector-button {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+a[href],
+button,
+select,
+summary,
+label:has(input[type="file"]) {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+
+a[href]:hover {
+  text-decoration-thickness: 2px;
+}
+
+select:not(:disabled):hover,
+input:not(:disabled):not([type="file"]):not([type="radio"]):not([type="checkbox"]):hover,
+textarea:not(:disabled):hover {
+  border-color: #a1a1aa;
+}
+
 .skip-link {
   position: absolute;
   left: 0.75rem;
